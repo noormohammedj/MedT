@@ -1,0 +1,33 @@
+# Maestro flow (https://maestro.mobile.dev). Requires a development build of the
+# app running in demo mode on a simulator/emulator: `maestro test e2e/`.
+# Not run in CI yet; see README "Checks".
+appId: com.example.medt.pilot
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Care you need.*"
+- tapOn: "Heart care"
+- tapOn: "Search hospitals"
+- tapOn: "Riverside Demo Heart & Vascular Centre, Chennai. Open hospital profile."
+- tapOn: "Ask for a consultation"
+- tapOn: "Full name"
+- inputText: "Fictional Patient"
+- tapOn: "Email"
+- inputText: "fictional@example.com"
+- tapOn:
+    text: "Mobile number without country code.*"
+- inputText: "91234567"
+- tapOn: "Singapore"
+- tapOn: "What would you like to ask?"
+- inputText: "I would like to ask what a cardiology consultation includes and the likely total cost."
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Share my details with the selected hospitals"
+- tapOn: "Share my details with the selected hospitals"
+- tapOn: "I understand this is an inquiry, not an appointment"
+- tapOn: "Send inquiry"
+- assertVisible: "Your inquiry has been sent"
+- assertVisible: "No appointment has been booked"
+- tapOn: "View in My journey"
+- assertVisible: "Submitted"
