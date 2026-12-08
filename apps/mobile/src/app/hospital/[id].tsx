@@ -1,14 +1,17 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FACILITY_LABELS, type Review } from '@medt/shared';
+import { convertFromInr, FACILITY_LABELS, formatMoney, type Review } from '@medt/shared';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ChipGroup } from '@/components/ChipGroup';
 import { DemoBanner } from '@/components/DemoBanner';
-import { HospitalImage } from '@/components/ImagePlaceholder';
+import { HospitalImage, initialsOf } from '@/components/ImagePlaceholder';
+import { RatingBadge } from '@/components/RatingBadge';
+import { Tag } from '@/components/Tag';
+import { FACILITY_ICONS, FACILITY_SHORT, SPECIALTY_ICONS } from '@/lib/icons';
 import { PriceRangeCard } from '@/components/PriceRangeCard';
 import { SaveButton } from '@/components/SaveButton';
 import { Screen } from '@/components/Screen';
@@ -20,12 +23,13 @@ import { messageFor } from '@/data';
 import { useAsync } from '@/hooks/useAsync';
 import { cityName, formatDate, formatMonth, specialtyName } from '@/lib/format';
 import { useApp } from '@/state/AppProvider';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, radii, shadow, spacing } from '@/theme/tokens';
 
 export default function HospitalScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { repo, displayCurrency } = useApp();
   const state = useAsync(() => repo.getHospital(id), [repo, id]);
+  const width = Math.min(useWindowDimensions().width, 720);
 
   if (state.status === 'loading' && !state.data) {
     return (
@@ -45,51 +49,79 @@ export default function HospitalScreen() {
   const { hospital: h, reviews } = state.data;
   const providedBy = { medt: 'MedT coordination', hospital: 'Hospital', third_party: 'Third party' } as const;
 
+  const from = h.priceRanges.length ? Math.min(...h.priceRanges.map((r) => r.min)) : null;
+
   return (
     <Screen
       footer={
         <View style={styles.footer}>
-          <SaveButton hospitalId={h.id} hospitalName={h.name} />
+          <View style={{ flex: 1 }}>
+            {from !== null ? (
+              <>
+                <AppText variant="caption" tone="subtle">Indicative from</AppText>
+                <AppText variant="price" tone="accent">{formatMoney(from, 'INR')}</AppText>
+                {displayCurrency !== 'INR' ? (
+                  <AppText variant="caption" tone="muted">≈ {formatMoney(convertFromInr(from, displayCurrency), displayCurrency)} est.</AppText>
+                ) : null}
+              </>
+            ) : (
+              <AppText variant="small" tone="muted">Ask for prices</AppText>
+            )}
+          </View>
           <Button
             label="Ask for a consultation"
+            variant="cta"
             onPress={() => router.push({ pathname: '/request', params: { hospitalIds: h.id } })}
-            style={{ flex: 1 }}
+            style={{ flex: 1.4 }}
             accessibilityHint="Opens a short inquiry form. This does not book an appointment."
           />
         </View>
       }
     >
-      <Stack.Screen options={{ title: h.name }} />
-      {h.isDemo ? <DemoBanner compact /> : null}
+      <Stack.Screen options={{ title: '', headerRight: () => <SaveButton hospitalId={h.id} hospitalName={h.name} /> }} />
 
-      <ScrollView horizontal pagingEnabled={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-        {h.photos.map((p, i) => (
-          <HospitalImage key={i} asset={p} height={180} width={280} />
-        ))}
-      </ScrollView>
+      <View style={styles.hero}>
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+          {h.photos.map((p, i) => (
+            <HospitalImage key={i} asset={p} height={220} width={width} seed={i === 0 ? h.id : `${h.id}-${i}`} label={initialsOf(h.name)} rounded={false} noteOnTop />
+          ))}
+        </ScrollView>
+        <View style={styles.photoCount}>
+          <Ionicons name="images-outline" size={12} color={colors.inkInverse} importantForAccessibility="no" />
+          <AppText variant="caption" tone="inverse">{h.photos.length} photo slot{h.photos.length === 1 ? '' : 's'}</AppText>
+        </View>
+      </View>
 
-      <View style={{ gap: spacing.sm }}>
+      <Card style={styles.summary}>
         <AppText variant="title">{h.name}</AppText>
         <View style={styles.row}>
-          <Ionicons name="location-outline" size={16} color={colors.inkSubtle} importantForAccessibility="no" />
-          <AppText tone="muted">
+          <Ionicons name="location" size={16} color={colors.primary} importantForAccessibility="no" />
+          <AppText tone="muted" style={{ flex: 1 }}>
             {h.area}, {cityName(h.cityId)}
           </AppText>
         </View>
-        <VerificationBadge status={h.verification.status} isDemo={h.isDemo} />
+        <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
+          <RatingBadge average={h.ratingSummary.average} count={h.ratingSummary.count} size="lg" />
+          <VerificationBadge status={h.verification.status} isDemo={h.isDemo} />
+        </View>
         <AppText variant="small" tone="subtle">
           {h.verification.note}
           {h.verification.checkedOn ? ` Last checked ${formatDate(h.verification.checkedOn)}.` : ''}
         </AppText>
-      </View>
+        <View style={styles.wrap}>
+          {h.facilities.slice(0, 4).map((f) => (
+            <Tag key={f} label={FACILITY_SHORT[f]} icon={FACILITY_ICONS[f]} tone="primary" />
+          ))}
+        </View>
+      </Card>
 
-      <Section title="Overview" right={<SourceLabel source="hospital_provided" />}>
+      {h.isDemo ? <DemoBanner compact /> : null}
+
+      <Section card title="Overview" right={<SourceLabel source="hospital_provided" />}>
         <AppText>{h.overview}</AppText>
         <View style={styles.wrap}>
           {h.specialtyIds.map((s) => (
-            <View key={s} style={styles.tag}>
-              <AppText variant="small">{specialtyName(s)}</AppText>
-            </View>
+            <Tag key={s} label={specialtyName(s)} icon={SPECIALTY_ICONS[s]} tone="primary" />
           ))}
         </View>
       </Section>
@@ -105,9 +137,9 @@ export default function HospitalScreen() {
         )}
       </Section>
 
-      <Section title="Doctors" subtitle="Profiles are provided by the hospital." right={<SourceLabel source="hospital_provided" />}>
+      <Section card title="Doctors" subtitle="Profiles are provided by the hospital." right={<SourceLabel source="hospital_provided" />}>
         {h.doctors.map((d) => (
-          <Card key={d.id}>
+          <View key={d.id} style={styles.item}>
             <AppText variant="bodyStrong">{d.name}</AppText>
             <AppText variant="small" tone="muted">
               {specialtyName(d.specialtyId)} · Speaks {d.languages.join(', ')}
@@ -115,21 +147,21 @@ export default function HospitalScreen() {
             <AppText variant="small" tone="subtle">
               {d.qualificationsSummary}
             </AppText>
-          </Card>
+          </View>
         ))}
       </Section>
 
-      <Section title="Facilities and languages" right={<SourceLabel source="hospital_provided" />}>
+      <Section card title="Facilities and languages" right={<SourceLabel source="hospital_provided" />}>
         {h.facilities.map((f) => (
           <View key={f} style={styles.row}>
-            <Ionicons name="checkmark" size={16} color={colors.primary} importantForAccessibility="no" />
+            <Ionicons name={FACILITY_ICONS[f]} size={18} color={colors.primary} importantForAccessibility="no" />
             <AppText>{FACILITY_LABELS[f]}</AppText>
           </View>
         ))}
         <AppText tone="muted">Languages: {h.languages.join(', ')}</AppText>
       </Section>
 
-      <Section title="Accreditations">
+      <Section card title="Accreditations">
         {h.accreditations.length === 0 ? (
           <AppText tone="muted">None listed.</AppText>
         ) : (
@@ -144,9 +176,9 @@ export default function HospitalScreen() {
         )}
       </Section>
 
-      <Section title="Travel and coordination services">
+      <Section card title="Travel and coordination services">
         {h.services.map((s) => (
-          <Card key={s.id}>
+          <View key={s.id} style={styles.item}>
             <View style={styles.between}>
               <AppText variant="bodyStrong" style={{ flex: 1 }}>
                 {s.name}
@@ -159,7 +191,7 @@ export default function HospitalScreen() {
               {s.description}
             </AppText>
             <AppText variant="small">Pricing: {s.pricing}</AppText>
-          </Card>
+          </View>
         ))}
       </Section>
 
@@ -254,6 +286,10 @@ function ReviewCard({ review: r }: { review: Review }) {
 }
 
 const styles = StyleSheet.create({
+  hero: { marginHorizontal: -spacing.lg, marginTop: -spacing.lg, marginBottom: -48 },
+  photoCount: { position: 'absolute', right: spacing.md, bottom: 60, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.pill },
+  summary: { gap: spacing.sm, ...shadow.raised },
+  item: { backgroundColor: colors.bg, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs },
   footer: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   between: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },

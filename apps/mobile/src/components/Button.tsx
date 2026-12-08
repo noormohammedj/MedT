@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, radii, spacing, touchTarget } from '@/theme/tokens';
 import { AppText } from './AppText';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'cta' | 'secondary' | 'ghost' | 'danger' | 'inverse';
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   label: string;
@@ -16,7 +16,9 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
 
 const palette: Record<Variant, { bg: string; pressed: string; fg: string; border: string }> = {
   primary: { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.inkInverse, border: colors.primary },
-  secondary: { bg: colors.surface, pressed: colors.surfaceSunken, fg: colors.primary, border: colors.borderStrong },
+  cta: { bg: colors.cta, pressed: colors.ctaPressed, fg: colors.inkInverse, border: colors.cta },
+  inverse: { bg: colors.surface, pressed: colors.primarySoft, fg: colors.primary, border: colors.surface },
+  secondary: { bg: colors.surface, pressed: colors.primarySoft, fg: colors.primary, border: colors.primary },
   ghost: { bg: 'transparent', pressed: colors.primarySoft, fg: colors.primary, border: 'transparent' },
   danger: { bg: colors.surface, pressed: colors.dangerSoft, fg: colors.danger, border: colors.danger },
 };

@@ -11,7 +11,7 @@ export default function BrokerLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
+        headerStyle: { backgroundColor: colors.surface },
         headerShadowVisible: false,
         headerTintColor: colors.primary,
         headerTitleStyle: { ...typography.bodyStrong, color: colors.ink },

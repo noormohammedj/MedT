@@ -5,8 +5,10 @@ appId: com.example.medt.pilot
 ---
 - launchApp:
     clearState: true
+- tapOn:
+    text: "Care you need.*"
 - tapOn: "Heart care"
-- tapOn: "Find hospitals"
+- tapOn: "Search hospitals"
 - tapOn: "Riverside Demo Heart & Vascular Centre, Chennai. Open hospital profile."
 - tapOn: "Ask for a consultation"
 - tapOn: "Full name"

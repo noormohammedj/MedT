@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router/tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ColorValue } from 'react-native';
+import { Platform, type ColorValue } from 'react-native';
 import { colors, typography } from '@/theme/tokens';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -16,9 +16,9 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.inkSubtle,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, ...(Platform.OS === 'web' ? { height: 64, paddingBottom: 8 } : null) },
         tabBarLabelStyle: { fontSize: typography.caption.fontSize, fontWeight: typography.caption.fontWeight },
-        headerStyle: { backgroundColor: colors.bg },
+        headerStyle: { backgroundColor: colors.surface },
         headerShadowVisible: false,
         headerTitleStyle: { ...typography.bodyStrong, color: colors.ink },
         sceneStyle: { backgroundColor: colors.bg },

@@ -1,12 +1,15 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { formatRange, lowestPriceInr, type Hospital } from '@medt/shared';
+import { convertFromInr, formatMoney, type Hospital } from '@medt/shared';
 import { cityName } from '@/lib/format';
+import { FACILITY_ICONS, FACILITY_SHORT } from '@/lib/icons';
 import { useApp } from '@/state/AppProvider';
 import { colors, radii, shadow, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
-import { HospitalImage } from './ImagePlaceholder';
+import { HospitalImage, initialsOf } from './ImagePlaceholder';
+import { RatingBadge } from './RatingBadge';
 import { SaveButton } from './SaveButton';
+import { Tag } from './Tag';
 import { VerificationBadge } from './VerificationBadge';
 
 interface Props {
@@ -16,15 +19,13 @@ interface Props {
 }
 
 /**
- * Comparison card. Shows the indicative range for the searched specialty,
- * and always one key exclusion so totals are not over-read.
+ * Image-led comparison card. Shows the indicative starting price for the
+ * searched specialty and always names what is not included.
  */
 export function HospitalCard({ hospital, specialtyId, onPress }: Props) {
   const { displayCurrency } = useApp();
   const ranges = hospital.priceRanges.filter((r) => !specialtyId || r.specialtyId === specialtyId);
   const cheapest = ranges.slice().sort((a, b) => a.min - b.min)[0];
-  const lowest = lowestPriceInr(hospital, specialtyId);
-  const rating = hospital.ratingSummary;
 
   return (
     <View style={styles.card}>
@@ -32,76 +33,94 @@ export function HospitalCard({ hospital, specialtyId, onPress }: Props) {
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${hospital.name}, ${cityName(hospital.cityId)}. Open hospital profile.`}
-        style={({ pressed }) => [styles.press, pressed && { backgroundColor: colors.surfaceSunken }]}
+        style={({ pressed }) => [pressed && { opacity: 0.92 }]}
       >
-        <HospitalImage asset={hospital.photos[0]} height={120} />
+        <View>
+          <HospitalImage asset={hospital.photos[0]} height={150} seed={hospital.id} label={initialsOf(hospital.name)} rounded={false} />
+          <View style={styles.badgeOverlay}>
+            <VerificationBadge status={hospital.verification.status} isDemo={hospital.isDemo} solid />
+          </View>
+        </View>
+
         <View style={styles.body}>
-          <View style={styles.titleRow}>
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <AppText variant="heading">{hospital.name}</AppText>
-              <AppText variant="small" tone="subtle">
-                {cityName(hospital.cityId)} · {hospital.area}
+          <View style={{ gap: 2, paddingRight: 8 }}>
+            <AppText variant="heading" numberOfLines={2}>
+              {hospital.name}
+            </AppText>
+            <View style={styles.loc}>
+              <Ionicons name="location" size={13} color={colors.primary} importantForAccessibility="no" />
+              <AppText variant="small" tone="muted">
+                {hospital.area.replace(' (fictional location)', '')}, {cityName(hospital.cityId)}
               </AppText>
             </View>
           </View>
-          <VerificationBadge status={hospital.verification.status} isDemo={hospital.isDemo} />
 
-          <View style={styles.metaRow}>
-            <Meta icon="star-outline" text={rating.average !== null ? `${rating.average.toFixed(1)} from ${rating.count} patient review${rating.count === 1 ? '' : 's'}` : 'No patient reviews yet'} />
-            <Meta icon="time-outline" text={`Usually replies in ~${hospital.typicalResponseHours} h (hospital-reported)`} />
-            <Meta icon="language-outline" text={hospital.languages.join(', ')} />
+          <View style={styles.between}>
+            <RatingBadge average={hospital.ratingSummary.average} count={hospital.ratingSummary.count} />
+            <AppText variant="caption" tone="subtle" style={{ textAlign: 'right' }}>
+              Replies in ~{hospital.typicalResponseHours}h{'\n'}(hospital-reported)
+            </AppText>
           </View>
 
-          {cheapest && lowest !== null ? (
-            <View style={styles.price}>
-              <AppText variant="caption" tone="subtle">
-                INDICATIVE · {cheapest.label.toUpperCase()}
-              </AppText>
-              <AppText variant="bodyStrong">{formatRange(cheapest.min, cheapest.max, 'INR')}</AppText>
-              {displayCurrency !== 'INR' ? (
-                <AppText variant="small" tone="muted">
-                  ≈ {formatRange(cheapest.min, cheapest.max, displayCurrency)} (estimate)
+          <View style={styles.tags}>
+            {hospital.facilities.slice(0, 3).map((f) => (
+              <Tag key={f} label={FACILITY_SHORT[f]} icon={FACILITY_ICONS[f]} />
+            ))}
+            {hospital.facilities.length > 3 ? <Tag label={`+${hospital.facilities.length - 3}`} /> : null}
+          </View>
+
+          <View style={styles.divider} />
+
+          {cheapest ? (
+            <View style={styles.priceRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="caption" tone="subtle" numberOfLines={2}>
+                  {cheapest.label}
                 </AppText>
-              ) : null}
-              {cheapest.excludes[0] ? (
-                <AppText variant="small" tone="muted">
-                  Not included: {cheapest.excludes.slice(0, 2).join(', ')}
-                  {cheapest.excludes.length > 2 ? ` +${cheapest.excludes.length - 2} more` : ''}
+                {cheapest.excludes.length ? (
+                  <AppText variant="caption" tone="muted" numberOfLines={2}>
+                    Not included: {cheapest.excludes[0]}
+                    {cheapest.excludes.length > 1 ? ` +${cheapest.excludes.length - 1} more` : ''}
+                  </AppText>
+                ) : null}
+              </View>
+              <View style={styles.price} accessible accessibilityLabel={`Indicative price from ${formatMoney(cheapest.min, 'INR')}`}>
+                <AppText variant="caption" tone="subtle">
+                  Indicative from
                 </AppText>
-              ) : null}
+                <AppText variant="price" tone="accent">
+                  {formatMoney(cheapest.min, 'INR')}
+                </AppText>
+                {displayCurrency !== 'INR' ? (
+                  <AppText variant="caption" tone="muted">
+                    ≈ {formatMoney(convertFromInr(cheapest.min, displayCurrency), displayCurrency)} est.
+                  </AppText>
+                ) : null}
+              </View>
             </View>
           ) : (
             <AppText variant="small" tone="muted">
-              No published price range for this specialty. Ask the hospital in your inquiry.
+              No published price for this specialty. Ask in your inquiry.
             </AppText>
           )}
         </View>
       </Pressable>
       <View style={styles.save}>
-        <SaveButton hospitalId={hospital.id} hospitalName={hospital.name} />
+        <SaveButton hospitalId={hospital.id} hospitalName={hospital.name} floating />
       </View>
     </View>
   );
 }
 
-function Meta({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
-  return (
-    <View style={styles.meta}>
-      <Ionicons name={icon} size={14} color={colors.inkSubtle} importantForAccessibility="no" />
-      <AppText variant="small" tone="muted" style={{ flex: 1 }}>
-        {text}
-      </AppText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden', ...shadow.card },
-  press: { padding: spacing.md, gap: spacing.md },
-  body: { gap: spacing.sm },
-  titleRow: { flexDirection: 'row', gap: spacing.sm, paddingRight: 40 },
-  metaRow: { gap: spacing.xs },
-  meta: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center' },
-  price: { backgroundColor: colors.bg, borderRadius: radii.md, padding: spacing.md, gap: spacing.xxs },
-  save: { position: 'absolute', right: spacing.xs, top: 120 + spacing.md + spacing.xs },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, overflow: 'hidden', ...shadow.card },
+  badgeOverlay: { position: 'absolute', left: spacing.sm, top: spacing.sm },
+  body: { padding: spacing.md, gap: spacing.sm },
+  loc: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  priceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
+  price: { alignItems: 'flex-end' },
+  save: { position: 'absolute', right: spacing.sm, top: spacing.sm },
 });
