@@ -211,3 +211,16 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+/**
+ * Patient profile: the contact details a patient can save once and reuse in
+ * inquiries. Same rules as inquiry contact details. Kept server-side (or in
+ * memory in the demo), never in plain device storage.
+ */
+export const patientProfileSchema = contactDetailsSchema;
+export type PatientProfileInput = z.input<typeof patientProfileSchema>;
+
+/** Pilot sign-in: email only, no password. Replace with OIDC / email OTP. */
+export const demoEmailSignInSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address.')),
+});

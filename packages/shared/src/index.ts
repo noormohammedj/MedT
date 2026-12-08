@@ -5,4 +5,5 @@ export * from './reference';
 export * from './currency';
 export * from './search';
 export * from './inquiry';
+export * from './listing';
 export * from './demo/seed';

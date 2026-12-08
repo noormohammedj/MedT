@@ -6,6 +6,11 @@
  */
 import NetInfo from '@react-native-community/netinfo';
 import type {
+  AdminHospitalDetail,
+  AdminHospitalRow,
+  ContactDetails,
+  ListingChangeInput,
+  PatientProfileInput,
   ConsultationRequestInput,
   Hospital,
   HospitalSearchQuery,
@@ -91,12 +96,24 @@ export function createHttpRepository(baseUrl: string): MedtRepository {
     async signIn(persona: DemoPersona) {
       // Pilot only: demo sign-in. Replace with OIDC (PKCE) before real users.
       const res = await request<{ token: string; user: { id: string; role: Session['role'] } }>('POST', '/v1/auth/demo-sign-in', { persona }, { auth: false });
-      const session: Session = { userId: res.user.id, role: res.user.role, displayName: 'Demo patient' };
+      const session: Session = { userId: res.user.id, role: res.user.role, displayName: persona === 'admin' ? 'MedT listings team (demo)' : 'Demo patient' };
+      await secureStorage.set(STORAGE_KEYS.token, res.token);
+      await secureStorage.set(STORAGE_KEYS.session, JSON.stringify(session));
+      return session;
+    },
+    async signInWithEmail(email: string) {
+      const res = await request<{ token: string; user: { id: string; role: Session['role'] } }>('POST', '/v1/auth/demo-email-sign-in', { email }, { auth: false });
+      const session: Session = { userId: res.user.id, role: res.user.role, displayName: email.trim().toLowerCase() };
       await secureStorage.set(STORAGE_KEYS.token, res.token);
       await secureStorage.set(STORAGE_KEYS.session, JSON.stringify(session));
       return session;
     },
     signOut: clearSession,
+    getMyProfile: async () => (await request<{ profile: ContactDetails | null }>('GET', '/v1/patient/profile')).profile,
+    saveMyProfile: async (input: PatientProfileInput) => (await request<{ profile: ContactDetails }>('PUT', '/v1/patient/profile', input)).profile,
+    adminListHospitals: async () => (await request<{ hospitals: AdminHospitalRow[] }>('GET', '/v1/admin/hospitals')).hospitals,
+    adminGetHospital: (id: string) => request<AdminHospitalDetail>('GET', `/v1/admin/hospitals/${encodeURIComponent(id)}`),
+    adminChangeListing: (id: string, input: ListingChangeInput) => request<AdminHospitalRow>('POST', `/v1/admin/hospitals/${encodeURIComponent(id)}/listing`, input),
 
     getSavedHospitalIds: async () => (await request<{ hospitalIds: string[] }>('GET', '/v1/patient/saved-hospitals')).hospitalIds,
     setSavedHospitalIds: async (hospitalIds) => (await request<{ hospitalIds: string[] }>('PUT', '/v1/patient/saved-hospitals', { hospitalIds })).hospitalIds,

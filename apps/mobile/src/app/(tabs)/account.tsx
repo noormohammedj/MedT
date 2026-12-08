@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Switch, View } from 'react-native';
 import type { SupportedCurrency } from '@medt/shared';
 import { DEMO_RATES } from '@medt/shared';
@@ -26,15 +27,27 @@ export default function AccountScreen() {
   return (
     <Screen>
       <Section title="Account">
-        <Card>
-          <AppText variant="bodyStrong">{session ? session.displayName : 'Browsing without an account'}</AppText>
-          <AppText variant="small" tone="muted">
-            {session
-              ? 'Pilot sign-in uses a demo patient account only.'
-              : 'You can browse freely. A demo patient account is created when you send your first inquiry.'}
-          </AppText>
-          {session ? <Button label="Sign out" variant="secondary" onPress={() => void signOut()} /> : null}
-        </Card>
+        {!session ? (
+          <Card>
+            <AppText variant="bodyStrong">Browsing without an account</AppText>
+            <AppText variant="small" tone="muted">Sign in to save your details and follow your inquiries on any device.</AppText>
+            <Button label="Sign in or create an account" variant="cta" icon="log-in-outline" onPress={() => router.push('/sign-in')} />
+          </Card>
+        ) : session.role === 'admin' ? (
+          <Card>
+            <AppText variant="bodyStrong">{session.displayName}</AppText>
+            <AppText variant="small" tone="muted">You can review, approve, suspend and remove hospital listings.</AppText>
+            <Button label="Open listings admin" variant="primary" icon="shield-half-outline" onPress={() => router.push('/admin')} />
+            <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
+          </Card>
+        ) : (
+          <Card>
+            <AppText variant="bodyStrong">{session.displayName}</AppText>
+            <AppText variant="small" tone="muted">Pilot sign-in: no password or code is used yet.</AppText>
+            <Button label="Your profile" variant="secondary" icon="person-outline" onPress={() => router.push('/profile')} />
+            <Button label="Sign out" variant="ghost" onPress={() => void signOut()} />
+          </Card>
+        )}
       </Section>
 
       <Section title="Display currency" subtitle={`Converted amounts are estimates (${DEMO_RATES.isDemo ? 'demo rates' : 'rates'} as of ${DEMO_RATES.asOf}). Hospitals quote and bill in Indian rupees (INR).`}>

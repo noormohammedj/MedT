@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { Role } from '@medt/shared';
 
 /**
@@ -31,7 +31,7 @@ export function verifyToken(token: string, secret: string, now = Date.now()): Pr
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Principal;
     if (typeof parsed.exp !== 'number' || parsed.exp * 1000 <= now) return null;
-    if (!['patient', 'broker', 'coordinator', 'hospital_staff'].includes(parsed.role)) return null;
+    if (!['patient', 'broker', 'coordinator', 'hospital_staff', 'admin'].includes(parsed.role)) return null;
     return parsed;
   } catch {
     return null;
@@ -45,6 +45,17 @@ export const DEMO_PERSONAS = {
   broker_b: { sub: 'usr_demo_broker_b', role: 'broker' },
   coordinator: { sub: 'usr_demo_coordinator', role: 'coordinator' },
   hospital_staff_h1: { sub: 'usr_demo_staff_h1', role: 'hospital_staff', hospitalId: 'demo-h1' },
+  admin: { sub: 'usr_demo_admin', role: 'admin' },
 } as const satisfies Record<string, Omit<Principal, 'exp'>>;
 
 export type DemoPersona = keyof typeof DEMO_PERSONAS;
+
+/**
+ * Pilot email sign-in: derives a stable opaque patient id from the email so
+ * different emails get separate accounts. No code is sent and nothing proves
+ * the person owns the email. Replace with OIDC or email OTP before real users.
+ */
+export function demoPatientFromEmail(email: string, secret: string): Omit<Principal, 'exp'> {
+  const digest = createHash('sha256').update(`${secret}:${email}`).digest('hex').slice(0, 20);
+  return { sub: `usr_p_${digest}`, role: 'patient' };
+}

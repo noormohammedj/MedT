@@ -1,4 +1,4 @@
-import type { AuditEvent, Inquiry, Review } from '@medt/shared';
+import type { AuditEvent, ContactDetails, Inquiry, Listing, Review } from '@medt/shared';
 
 /**
  * Storage interface. The pilot uses memory; a real deployment needs an
@@ -15,9 +15,15 @@ export interface Store {
   saveReview(review: Review): void;
   getReview(id: string): Review | undefined;
   listReviews(hospitalId: string): Review[];
+  getListing(hospitalId: string): Listing | undefined;
+  saveListing(listing: Listing): void;
+  getProfile(userId: string): ContactDetails | undefined;
+  saveProfile(userId: string, profile: ContactDetails): void;
 }
 
-export function createMemoryStore(seedReviews: Review[] = []): Store {
+export function createMemoryStore(seedReviews: Review[] = [], seedListings: Map<string, Listing> = new Map()): Store {
+  const listings = new Map(seedListings);
+  const profiles = new Map<string, ContactDetails>();
   const inquiries = new Map<string, Inquiry>();
   const audit: AuditEvent[] = [];
   const saved = new Map<string, string[]>();
@@ -34,5 +40,9 @@ export function createMemoryStore(seedReviews: Review[] = []): Store {
     saveReview: (review) => void reviews.set(review.id, review),
     getReview: (id) => reviews.get(id),
     listReviews: (hospitalId) => [...reviews.values()].filter((r) => r.hospitalId === hospitalId && r.moderation === 'published'),
+    getListing: (hospitalId) => listings.get(hospitalId),
+    saveListing: (listing) => void listings.set(listing.hospitalId, listing),
+    getProfile: (userId) => profiles.get(userId),
+    saveProfile: (userId, profile) => void profiles.set(userId, profile),
   };
 }

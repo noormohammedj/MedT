@@ -35,12 +35,14 @@ export interface ConsultationRequestFormProps {
   initialSpecialtyId?: string;
   initialTimeframe?: TravelTimeframe;
   initialTripHelp?: TripHelp[];
+  /** From the patient's saved profile, if any. */
+  initialContact?: ContactDraft;
   onSubmit: (input: ConsultationRequestInput) => Promise<void>;
   isOffline?: boolean;
 }
 
-export function ConsultationRequestForm({ candidates, initialHospitalIds, initialSpecialtyId, initialTimeframe, initialTripHelp, onSubmit, isOffline }: ConsultationRequestFormProps) {
-  const [contact, setContact] = useState<ContactDraft>({
+export function ConsultationRequestForm({ candidates, initialHospitalIds, initialSpecialtyId, initialTimeframe, initialTripHelp, initialContact, onSubmit, isOffline }: ConsultationRequestFormProps) {
+  const [contact, setContact] = useState<ContactDraft>(initialContact ?? {
     fullName: '',
     email: '',
     phone: { countryCode: '+65', number: '' },

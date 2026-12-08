@@ -79,8 +79,8 @@ npm run check        # typecheck + lint + tests in every workspace
 | --- | --- |
 | `npm run typecheck` | `tsc --noEmit` in api, mobile, shared |
 | `npm run lint` | `expo lint` (eslint-config-expo, including react-hooks rules) in mobile |
-| `npm test -w @medt/shared` | Vitest: schemas (consent, phone, email, limits), lifecycle and role transitions, audit has no PII, search |
-| `npm test -w @medt/api` | Vitest + `fastify.inject`: auth, wrong-role 403, broker isolation (list, read, status by id), consent required, rate limit, audit events, logs contain no inquiry text/contact/token, coordinator redaction, review gating |
+| `npm test -w @medt/shared` | Vitest: schemas (consent, phone, email, limits, trip help), lifecycle and role transitions, listing transitions and signals, audit has no PII, search |
+| `npm test -w @medt/api` | Vitest + `fastify.inject`: auth, wrong-role 403, broker isolation (list, read, status by id), consent required, rate limit, audit events, logs contain no inquiry text/contact/token, coordinator redaction, review gating, admin-only listing changes (every other role gets 403), unlisted hospitals hidden and refused, delisting notes on open inquiries, per-email accounts and profiles |
 | `npm test -w @medt/mobile` | Jest (jest-expo) + React Native Testing Library: consultation form consent gating, validation, trip help, offline and error states; demo service isolation and that nothing sensitive is written to device storage; HTTPS URL rule |
 | `npx expo export --platform android` (in `apps/mobile`) | Metro bundles the whole app |
 
@@ -96,6 +96,9 @@ An end-to-end happy path for native is in `apps/mobile/e2e/patient-happy-path.ya
 6. **My journey**: status with plain-language meaning and next step; appointments and travel appear only once confirmed; timeline of who changed what and when; withdraw. In demo mode, a labelled **demo control** simulates the hospital/coordinator side.
 7. **Review**: after a coordinator marks the visit completed, the patient can submit a review, which goes to moderation.
 
+8. **Sign in and profile** (Account → Sign in or create an account): pilot email sign-in (no password or code yet; each email gets its own demo account), then a profile with the same contact fields as an inquiry. A saved profile fills in the inquiry form. The profile lives on the server (memory in demo mode), never in plain device storage.
+9. **MedT listings admin** (Sign in → "Sign in as listings team (demo)", or Account → Open listings admin): a review queue of hospitals that applied, plus listed, suspended and removed hospitals. Each hospital shows performance signals (average rating, low ratings, review reports, reply time, open inquiries, verification, stale prices) as warnings, never automatic decisions. The team can approve, decline, suspend, reinstate or remove (final) with a required reason and note. Only `listed` hospitals appear to patients; suspending or removing hides the hospital and refuses new inquiries straight away, and patients with open inquiries get a timeline note that a coordinator will follow up. Nothing already agreed is cancelled by MedT.
+
 Demo controls on the Account tab simulate offline mode and a failed request to show those states.
 
 ## Design system
@@ -107,12 +110,13 @@ Demo controls on the Account tab simulate offline mode and a failed request to s
 | Method & path | Who |
 | --- | --- |
 | `GET /v1/health`, `/v1/reference`, `/v1/hospitals`, `/v1/hospitals/:id`, `/v1/content/request-expectations` | public |
-| `POST /v1/auth/demo-sign-in` | demo only, rate limited |
-| `POST/GET /v1/patient/inquiries`, `GET/PUT /v1/patient/saved-hospitals`, `POST /v1/patient/reviews` | patient (own data) |
+| `POST /v1/auth/demo-sign-in`, `POST /v1/auth/demo-email-sign-in` | demo only, rate limited |
+| `GET/PUT /v1/patient/profile`, `POST/GET /v1/patient/inquiries`, `GET/PUT /v1/patient/saved-hospitals`, `POST /v1/patient/reviews` | patient (own data) |
 | `GET/POST /v1/broker/inquiries`, `GET /v1/broker/referral-terms` | broker (own leads). API only, for a future partner portal; not used by the app |
 | `GET /v1/staff/inquiries`, `POST /v1/staff/inquiries/:id/appointment` | coordinator, hospital staff (scoped) |
 | `GET /v1/inquiries/:id`, `POST /v1/inquiries/:id/status` | owner or authorised staff; role-based transitions |
 | `POST /v1/reviews/:id/report` | any signed-in user |
+| `GET /v1/admin/hospitals`, `GET /v1/admin/hospitals/:id`, `POST /v1/admin/hospitals/:id/listing` | admin (MedT listings team) only; audited; cannot read patient inquiries |
 
 ## Known limitations
 

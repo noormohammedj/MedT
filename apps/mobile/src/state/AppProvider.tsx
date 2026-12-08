@@ -12,6 +12,7 @@ interface AppContextValue {
   session: Session | null;
   sessionReady: boolean;
   signIn: (persona: DemoPersona) => Promise<Session>;
+  signInWithEmail: (email: string) => Promise<Session>;
   signOut: () => Promise<void>;
   /** Patient flows sign in a demo patient on first use (pilot only). */
   ensurePatientSession: () => Promise<Session>;
@@ -71,6 +72,12 @@ export function AppProvider({ children, repository }: { children: ReactNode; rep
     return s;
   }, [repo]);
 
+  const signInWithEmail = useCallback(async (email: string) => {
+    const s = await repo.signInWithEmail(email);
+    setSession(s);
+    return s;
+  }, [repo]);
+
   const signOut = useCallback(async () => {
     await repo.signOut();
     setSession(null);
@@ -109,6 +116,7 @@ export function AppProvider({ children, repository }: { children: ReactNode; rep
       session,
       sessionReady,
       signIn,
+      signInWithEmail,
       signOut,
       ensurePatientSession,
       savedIds,
@@ -120,7 +128,7 @@ export function AppProvider({ children, repository }: { children: ReactNode; rep
       search,
       setSearch,
     }),
-    [repo, session, sessionReady, signIn, signOut, ensurePatientSession, savedIds, savedError, toggleSaved, displayCurrency, setDisplayCurrency, search],
+    [repo, session, sessionReady, signIn, signInWithEmail, signOut, ensurePatientSession, savedIds, savedError, toggleSaved, displayCurrency, setDisplayCurrency, search],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

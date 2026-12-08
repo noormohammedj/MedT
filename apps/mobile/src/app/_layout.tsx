@@ -27,6 +27,9 @@ export default function RootLayout() {
           <Stack.Screen name="request/confirmation" options={{ title: 'Inquiry sent', headerBackVisible: false, gestureEnabled: false }} />
           <Stack.Screen name="journey/[id]" options={{ title: 'Inquiry' }} />
           <Stack.Screen name="review/[inquiryId]" options={{ title: 'Share feedback', presentation: 'modal' }} />
+          <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+          <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
+          <Stack.Screen name="admin" options={{ headerShown: false }} />
         </Stack>
       </AppProvider>
     </SafeAreaProvider>

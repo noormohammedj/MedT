@@ -6,7 +6,8 @@
  * other patients, or an estimate.
  */
 
-export type Role = 'patient' | 'broker' | 'coordinator' | 'hospital_staff';
+/** `admin` is the MedT listings team: decides which hospitals are listed. */
+export type Role = 'patient' | 'broker' | 'coordinator' | 'hospital_staff' | 'admin';
 
 /** Who a piece of information comes from. Rendered as a visible label. */
 export type InfoSource =
@@ -342,7 +343,9 @@ export interface AuditEvent {
     | 'inquiry.status_changed'
     | 'review.submitted'
     | 'review.reported'
-    | 'auth.sign_in';
+    | 'auth.sign_in'
+    | 'listing.changed'
+    | 'profile.updated';
   /** Resource ids only. Never names, contact details or inquiry text. */
   resourceId: string;
   metadata: Record<string, string>;

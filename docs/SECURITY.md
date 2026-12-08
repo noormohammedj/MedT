@@ -57,7 +57,9 @@ The pilot keeps everything in memory, so data is lost on restart. Proposed defau
 5. **Reviews**: can leak personal or health data, or make medical claims. Moderation before publishing, reporting, and takedown workflow.
 6. **Verification badges**: must reflect a real, documented process with dates; never show fictional data as verified (demo listings are labelled "(demo)").
 7. **Commission/referral**: must not influence ranking or advice; terms must be written and disclosed. The pilot computes no payouts.
-8. **Cross-border transfer**: data flows from SG/MY/ID to India; requires lawful basis and contracts.
+8. **Listings admin**: an admin account can hide any hospital from patients. Needs staff SSO with MFA, least-privilege roles (reviewer vs approver), two-person approval for removals, and alerting on bulk changes. Admins never get inquiry access (enforced in `canAccessInquiry`). Listing notes are free text; keep them free of patient details. Audit events hold codes only.
+9. **Pilot email sign-in**: anyone can type any email and get that demo account. Must be replaced with OIDC or a one-time code before any real data.
+10. **Cross-border transfer**: data flows from SG/MY/ID to India; requires lawful basis and contracts.
 
 ## Remaining work before real patient data
 

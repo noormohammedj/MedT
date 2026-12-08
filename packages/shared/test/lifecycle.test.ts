@@ -81,6 +81,6 @@ describe('searchHospitals', () => {
 
   it('sorts by lowest indicative price', () => {
     const results = searchHospitals(DEMO_HOSPITALS, { specialtyId: 'orthopaedics', sort: 'price_low' });
-    expect(results.map((h) => h.id)).toEqual(['demo-h5', 'demo-h2']);
+    expect(results.map((h) => h.id)).toEqual(['demo-h7', 'demo-h5', 'demo-h2']);
   });
 });

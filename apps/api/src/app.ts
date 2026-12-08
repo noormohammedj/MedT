@@ -3,7 +3,17 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { z, ZodError } from 'zod';
 import {
+  applyListingChange,
   brokerInquirySchema,
+  computeListingSignals,
+  createDemoListings,
+  demoEmailSignInSchema,
+  isPubliclyListed,
+  ListingError,
+  listingChangeSchema,
+  noteDelistedHospital,
+  patientProfileSchema,
+  type AdminHospitalRow,
   changeStatus,
   CITIES,
   consultationRequestSchema,
@@ -33,7 +43,7 @@ import {
   type ClosedReason,
   type Role,
 } from '@medt/shared';
-import { DEMO_PERSONAS, signToken, verifyToken, type Principal } from './auth';
+import { DEMO_PERSONAS, demoPatientFromEmail, signToken, verifyToken, type Principal } from './auth';
 import type { AppConfig } from './config';
 import { canAccessInquiry, viewFor } from './policies';
 import { createMemoryStore, type Store } from './store';
@@ -70,11 +80,12 @@ const ROLE_LABELS: Record<Role, string> = {
   broker: 'Broker',
   coordinator: 'MedT coordinator',
   hospital_staff: 'Hospital international desk',
+  admin: 'MedT listings team',
 };
 
 export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<FastifyInstance> {
-  const store = deps.store ?? createMemoryStore(DEMO_REVIEWS);
   const hospitals = deps.hospitals ?? DEMO_HOSPITALS;
+  const store = deps.store ?? createMemoryStore(DEMO_REVIEWS, createDemoListings(hospitals));
   const ids = deps.ids ?? createCounterIds(Date.now() % 100000);
   const clock = deps.clock ?? systemClock;
 
@@ -105,6 +116,9 @@ export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<F
   app.setErrorHandler((error: unknown, request, reply) => {
     if (error instanceof ZodError) {
       return reply.status(400).send({ error: 'validation_failed', message: 'Some details need attention.', fields: fieldErrors(error) });
+    }
+    if (error instanceof ListingError) {
+      return reply.status(409).send({ error: 'conflict', message: error.message });
     }
     if (error instanceof LifecycleError) {
       const status = error.code === 'forbidden' ? 403 : 409;
@@ -143,6 +157,10 @@ export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<F
 
   const actorFor = (p: Principal): Actor => ({ id: p.sub, role: p.role, displayLabel: ROLE_LABELS[p.role] });
 
+  /** Only hospitals the listings team has approved are visible to patients. */
+  const isListed = (id: string) => isPubliclyListed(store.getListing(id));
+  const listedHospitals = () => hospitals.filter((h) => isListed(h.id));
+
   function loadAccessibleInquiry(principal: Principal, id: string) {
     const inquiry = store.getInquiry(id);
     // Same 404 for "missing" and "not yours" so ids cannot be probed.
@@ -160,13 +178,13 @@ export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<F
 
   app.get('/v1/hospitals', async (request) => {
     const query = hospitalSearchQuerySchema.parse(request.query);
-    const results = searchHospitals(hospitals, { ...query, facilities: query.facilities as Facility[] | undefined });
+    const results = searchHospitals(listedHospitals(), { ...query, facilities: query.facilities as Facility[] | undefined });
     return { results };
   });
 
   app.get<{ Params: { id: string } }>('/v1/hospitals/:id', async (request) => {
     const hospital = hospitals.find((h) => h.id === request.params.id);
-    if (!hospital) throw notFound();
+    if (!hospital || !isListed(hospital.id)) throw notFound();
     return { hospital, reviews: store.listReviews(hospital.id) };
   });
 
@@ -184,11 +202,35 @@ export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<F
     return { token, user: { id: principal.sub, role: principal.role }, expiresInMinutes: config.TOKEN_TTL_MINUTES };
   });
 
+  app.post('/v1/auth/demo-email-sign-in', signInLimit, async (request) => {
+    if (!config.DEMO_AUTH_ENABLED) throw notFound();
+    const { email } = demoEmailSignInSchema.parse(request.body);
+    const principal = demoPatientFromEmail(email, config.AUTH_TOKEN_SECRET);
+    const token = signToken(principal, config.AUTH_TOKEN_SECRET, config.TOKEN_TTL_MINUTES, clock.now().getTime());
+    store.appendAudit([
+      { id: ids.next('aud'), at: clock.now().toISOString(), actorId: principal.sub, actorRole: 'patient', action: 'auth.sign_in', resourceId: principal.sub, metadata: { method: 'demo_email' } },
+    ]);
+    return { token, user: { id: principal.sub, role: principal.role }, expiresInMinutes: config.TOKEN_TTL_MINUTES };
+  });
+
   // ---------- patient ----------
+  app.get('/v1/patient/profile', async (request) => {
+    const principal = requireRole(request, 'patient');
+    return { profile: store.getProfile(principal.sub) ?? null };
+  });
+
+  app.put('/v1/patient/profile', sensitive, async (request) => {
+    const principal = requireRole(request, 'patient');
+    const profile = patientProfileSchema.parse(request.body);
+    store.saveProfile(principal.sub, profile);
+    store.appendAudit([{ id: ids.next('aud'), at: clock.now().toISOString(), actorId: principal.sub, actorRole: 'patient', action: 'profile.updated', resourceId: principal.sub, metadata: {} }]);
+    return { profile };
+  });
+
   app.post('/v1/patient/inquiries', sensitive, async (request, reply) => {
     const principal = requireRole(request, 'patient');
     const input = consultationRequestSchema.parse(request.body);
-    const unknown = input.hospitalIds.filter((id) => !hospitals.some((h) => h.id === id));
+    const unknown = input.hospitalIds.filter((id) => !isListed(id));
     if (unknown.length) throw new HttpError(400, 'unknown_hospital', 'One of the selected hospitals is no longer available.');
     const { inquiry, audit } = createPatientInquiry(input, actorFor(principal), ids, clock);
     store.saveInquiry(inquiry);
@@ -215,7 +257,7 @@ export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<F
   app.put('/v1/patient/saved-hospitals', async (request) => {
     const principal = requireRole(request, 'patient');
     const { hospitalIds } = z.object({ hospitalIds: z.array(z.string().max(64)).max(50) }).parse(request.body);
-    const valid = [...new Set(hospitalIds)].filter((id) => hospitals.some((h) => h.id === id));
+    const valid = [...new Set(hospitalIds)].filter((id) => isListed(id));
     store.setSaved(principal.sub, valid);
     return { hospitalIds: valid };
   });
@@ -263,7 +305,7 @@ export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<F
   app.post('/v1/broker/inquiries', sensitive, async (request, reply) => {
     const principal = requireRole(request, 'broker');
     const input = brokerInquirySchema.parse(request.body);
-    if (input.hospitalIds.some((id) => !hospitals.some((h) => h.id === id))) {
+    if (input.hospitalIds.some((id) => !isListed(id))) {
       throw new HttpError(400, 'unknown_hospital', 'The selected hospital is not available.');
     }
     const { inquiry, audit } = createBrokerInquiry(input, actorFor(principal), ids, clock);
@@ -307,6 +349,52 @@ export async function buildApp(config: AppConfig, deps: AppDeps = {}): Promise<F
     store.saveInquiry(next);
     store.appendAudit([{ id: ids.next('aud'), at, actorId: principal.sub, actorRole: principal.role, action: 'inquiry.status_changed', resourceId: inquiry.id, metadata: { appointment: 'confirmed' } }]);
     return { inquiry: viewFor(principal, next) };
+  });
+
+  // ---------- MedT listings team (admin) ----------
+  const adminLimit = { config: { rateLimit: { max: 60, timeWindow: '15 minutes' } } };
+
+  function adminRow(hospitalId: string): AdminHospitalRow {
+    const hospital = hospitals.find((h) => h.id === hospitalId);
+    const listing = store.getListing(hospitalId);
+    if (!hospital || !listing) throw notFound();
+    const reviewIds = new Set(store.listReviews(hospital.id).map((r) => r.id));
+    const reportCount = store.listAudit().filter((a) => a.action === 'review.reported' && reviewIds.has(a.resourceId)).length;
+    const openInquiries = store.listInquiries((i) => i.hospitalIds.includes(hospital.id) && i.status !== 'closed' && i.status !== 'draft').length;
+    return {
+      hospital: { id: hospital.id, name: hospital.name, cityId: hospital.cityId, specialtyIds: hospital.specialtyIds, isDemo: hospital.isDemo },
+      listing,
+      signals: computeListingSignals(hospital, store.listReviews(hospital.id), reportCount, openInquiries, clock.now()),
+    };
+  }
+
+  app.get('/v1/admin/hospitals', async (request) => {
+    requireRole(request, 'admin');
+    return { hospitals: hospitals.map((h) => adminRow(h.id)) };
+  });
+
+  app.get<{ Params: { id: string } }>('/v1/admin/hospitals/:id', async (request) => {
+    requireRole(request, 'admin');
+    return { ...adminRow(request.params.id), reviews: store.listReviews(request.params.id) };
+  });
+
+  app.post<{ Params: { id: string } }>('/v1/admin/hospitals/:id/listing', adminLimit, async (request) => {
+    const principal = requireRole(request, 'admin');
+    const hospital = hospitals.find((h) => h.id === request.params.id);
+    const current = store.getListing(request.params.id);
+    if (!hospital || !current) throw notFound();
+    const input = listingChangeSchema.parse(request.body);
+    const { listing, audit } = applyListingChange(current, input, actorFor(principal), ids, clock);
+    store.saveListing(listing);
+    store.appendAudit(audit);
+    if (listing.status === 'suspended' || listing.status === 'removed') {
+      for (const inquiry of store.listInquiries((i) => i.hospitalIds.includes(hospital.id))) {
+        const next = noteDelistedHospital(inquiry, hospital, ids, clock);
+        if (next) store.saveInquiry(next);
+      }
+    }
+    request.log.info({ hospitalId: hospital.id, toStatus: listing.status }, 'listing changed');
+    return adminRow(hospital.id);
   });
 
   // ---------- shared: status changes (owner or staff) ----------

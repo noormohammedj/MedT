@@ -18,6 +18,9 @@ export function canAccessInquiry(principal: Principal, inquiry: Inquiry): boolea
       );
     case 'coordinator':
       return inquiry.status !== 'draft';
+    case 'admin':
+      // The listings team manages hospitals, not patient inquiries.
+      return false;
   }
 }
 

@@ -8,7 +8,18 @@
  * - Replace by setting EXPO_PUBLIC_DATA_SOURCE=api.
  */
 import {
+  applyListingChange,
   changeStatus,
+  computeListingSignals,
+  createDemoListings,
+  demoEmailSignInSchema,
+  isPubliclyListed,
+  ListingError,
+  listingChangeSchema,
+  noteDelistedHospital,
+  patientProfileSchema,
+  type AdminHospitalRow,
+  type ContactDetails,
   CITIES,
   consultationRequestSchema,
   createCounterIds,
@@ -37,6 +48,7 @@ import { secureStorage, STORAGE_KEYS } from './secureStorage';
 
 const PERSONAS: Record<DemoPersona, Session> = {
   patient: { userId: 'usr_demo_patient', role: 'patient', displayName: 'Demo patient' },
+  admin: { userId: 'usr_demo_admin', role: 'admin', displayName: 'MedT listings team (demo)' },
 };
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -44,6 +56,7 @@ const ROLE_LABEL: Record<Role, string> = {
   broker: 'Partner',
   coordinator: 'MedT coordinator (demo)',
   hospital_staff: 'Hospital international desk (demo)',
+  admin: 'MedT listings team (demo)',
 };
 
 export interface DemoRepositoryOptions {
@@ -52,6 +65,22 @@ export interface DemoRepositoryOptions {
 
 export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions = {}): MedtRepository & DemoSimulator {
   const inquiries = new Map<string, Inquiry>();
+  const listings = createDemoListings(DEMO_HOSPITALS);
+  // Profiles live in memory only in the demo; the API keeps them server-side.
+  const profiles = new Map<string, ContactDetails>();
+  const isListed = (id: string) => isPubliclyListed(listings.get(id));
+  const adminRow = (id: string): AdminHospitalRow => {
+    const hospital = DEMO_HOSPITALS.find((h) => h.id === id);
+    const listing = listings.get(id);
+    if (!hospital || !listing) throw new RepositoryError('not_found', 'Not found.');
+    const open = [...inquiries.values()].filter((i) => i.hospitalIds.includes(id) && i.status !== 'closed' && i.status !== 'draft').length;
+    return {
+      hospital: { id: hospital.id, name: hospital.name, cityId: hospital.cityId, specialtyIds: hospital.specialtyIds, isDemo: hospital.isDemo },
+      listing,
+      // Demo: review reports are not stored, so the count is 0 here; the API counts them.
+      signals: computeListingSignals(hospital, DEMO_REVIEWS, 0, open),
+    };
+  };
   const ids = createCounterIds(4200);
   let session: Session | null = null;
   let sessionLoaded = false;
@@ -68,6 +97,7 @@ export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions 
       return await work();
     } catch (error) {
       if (error instanceof z.ZodError) throw new RepositoryError('validation', 'Some details need attention.', fieldErrors(error));
+      if (error instanceof ListingError) throw new RepositoryError('conflict', error.message);
       if (error instanceof LifecycleError) throw new RepositoryError(error.code === 'forbidden' ? 'forbidden' : 'conflict', error.message);
       throw error;
     }
@@ -103,11 +133,11 @@ export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions 
     mode: 'demo',
 
     getReference: () => io(() => ({ specialties: SPECIALTIES, cities: CITIES })),
-    searchHospitals: (query) => io(() => searchHospitals(DEMO_HOSPITALS, query)),
+    searchHospitals: (query) => io(() => searchHospitals(DEMO_HOSPITALS.filter((h) => isListed(h.id)), query)),
     getHospital: (id) =>
       io(() => {
         const hospital = DEMO_HOSPITALS.find((h) => h.id === id);
-        if (!hospital) throw new RepositoryError('not_found', 'Not found.');
+        if (!hospital || !isListed(id)) throw new RepositoryError('not_found', 'Not found.');
         return { hospital, reviews: DEMO_REVIEWS.filter((r) => r.hospitalId === id && r.moderation === 'published') };
       }),
     getRequestExpectations: () => io(() => DEFAULT_REQUEST_EXPECTATIONS),
@@ -119,6 +149,15 @@ export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions 
       await secureStorage.set(STORAGE_KEYS.session, JSON.stringify(session));
       return session;
     },
+    signInWithEmail: (email) =>
+      io(async () => {
+        const parsed = demoEmailSignInSchema.parse({ email });
+        // DEMO: stable opaque id from the email. No code is sent; not real authentication.
+        session = { userId: `usr_p_${simpleHash(parsed.email)}`, role: 'patient', displayName: parsed.email };
+        sessionLoaded = true;
+        await secureStorage.set(STORAGE_KEYS.session, JSON.stringify(session));
+        return session;
+      }),
     async signOut() {
       session = null;
       await secureStorage.remove(STORAGE_KEYS.session);
@@ -129,16 +168,33 @@ export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions 
       return raw ? (JSON.parse(raw) as string[]) : [];
     },
     async setSavedHospitalIds(hospitalIds) {
-      const valid = [...new Set(hospitalIds)].filter((id) => DEMO_HOSPITALS.some((h) => h.id === id));
+      const valid = [...new Set(hospitalIds)].filter((id) => isListed(id));
       await secureStorage.set(STORAGE_KEYS.saved, JSON.stringify(valid));
       return valid;
     },
+
+    getMyProfile: () =>
+      io(async () => {
+        const s = await requireSession('patient');
+        return profiles.get(s.userId) ?? null;
+      }),
+    saveMyProfile: (input) =>
+      io(
+        async () => {
+          const s = await requireSession('patient');
+          const profile = patientProfileSchema.parse(input);
+          profiles.set(s.userId, profile);
+          return profile;
+        },
+        { send: true },
+      ),
 
     submitConsultationRequest: (input) =>
       io(
         async () => {
           const s = await requireSession('patient');
           const parsed = consultationRequestSchema.parse(input);
+          if (parsed.hospitalIds.some((id) => !isListed(id))) throw new RepositoryError('validation', 'One of the selected hospitals is no longer available.');
           const { inquiry } = createPatientInquiry(parsed, actorFor(s), ids);
           const withContact: Inquiry = { ...inquiry, coordinatorContact: demoCoordinatorContact() };
           inquiries.set(inquiry.id, withContact);
@@ -190,6 +246,36 @@ export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions 
       ),
     reportReview: () => io(() => undefined, { send: true }),
 
+    adminListHospitals: () =>
+      io(async () => {
+        await requireSession('admin');
+        return DEMO_HOSPITALS.map((h) => adminRow(h.id));
+      }),
+    adminGetHospital: (id) =>
+      io(async () => {
+        await requireSession('admin');
+        return { ...adminRow(id), reviews: DEMO_REVIEWS.filter((r) => r.hospitalId === id && r.moderation === 'published') };
+      }),
+    adminChangeListing: (id, input) =>
+      io(
+        async () => {
+          const s = await requireSession('admin');
+          const hospital = DEMO_HOSPITALS.find((h) => h.id === id);
+          const current = listings.get(id);
+          if (!hospital || !current) throw new RepositoryError('not_found', 'Not found.');
+          const { listing } = applyListingChange(current, listingChangeSchema.parse(input), actorFor(s), ids);
+          listings.set(id, listing);
+          if (listing.status === 'suspended' || listing.status === 'removed') {
+            for (const inquiry of inquiries.values()) {
+              const next = noteDelistedHospital(inquiry, hospital, ids);
+              if (next) inquiries.set(next.id, next);
+            }
+          }
+          return adminRow(id);
+        },
+        { send: true },
+      ),
+
     /**
      * DEMO CONTROL: plays the coordinator/hospital side one step at a time so
      * the journey screens can be reviewed. Never present in API mode.
@@ -238,6 +324,12 @@ export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions 
         return inquiry;
       }),
   };
+}
+
+function simpleHash(value: string): string {
+  let h = 5381;
+  for (let i = 0; i < value.length; i++) h = (h * 33) ^ value.charCodeAt(i);
+  return (h >>> 0).toString(36);
 }
 
 function byUpdated(a: Inquiry, b: Inquiry) {

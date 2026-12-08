@@ -68,6 +68,8 @@ const ALLOWED: Record<InquiryStatus, InquiryStatus[]> = {
  * staff and coordinators move the inquiry through review.
  */
 const ROLE_TRANSITIONS: Record<Role, Partial<Record<InquiryStatus, InquiryStatus[]>>> = {
+  // The listings team decides which hospitals are listed; it never handles inquiries.
+  admin: {},
   patient: {
     draft: ['submitted', 'closed'],
     more_info_requested: ['submitted', 'closed'],
@@ -113,5 +115,7 @@ export function closedReasonsFor(role: Role): ClosedReason[] {
     case 'patient':
     case 'broker':
       return ['withdrawn', 'patient_declined'];
+    case 'admin':
+      return [];
   }
 }

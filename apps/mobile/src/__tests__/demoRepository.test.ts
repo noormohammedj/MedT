@@ -63,6 +63,54 @@ describe('demo repository', () => {
   });
 });
 
+describe('demo listings admin', () => {
+  it('refuses admin calls from patients', async () => {
+    const repo = createDemoRepository({ latencyMs: 0 });
+    await repo.signIn('patient');
+    await expect(repo.adminListHospitals()).rejects.toMatchObject({ kind: 'forbidden' });
+  });
+
+  it('hides a suspended hospital from patients and notes open inquiries', async () => {
+    const repo = createDemoRepository({ latencyMs: 0 });
+    await repo.signIn('patient');
+    const inquiry = await repo.submitConsultationRequest({ ...patientInput, hospitalIds: ['demo-h7'] });
+    await repo.signIn('admin');
+    await expect(repo.adminChangeListing('demo-h7', { action: 'suspend', reason: 'low_ratings', note: 'short' })).rejects.toMatchObject({ kind: 'validation' });
+    const row = await repo.adminChangeListing('demo-h7', { action: 'suspend', reason: 'low_ratings', note: 'Low ratings and slow replies this quarter.' });
+    expect(row.listing.status).toBe('suspended');
+    expect((await repo.searchHospitals({})).map((h) => h.id)).not.toContain('demo-h7');
+    await expect(repo.getHospital('demo-h7')).rejects.toMatchObject({ kind: 'not_found' });
+    await repo.signIn('patient');
+    expect((await repo.getInquiry(inquiry.id)).timeline.at(-1)?.note).toMatch(/no longer accepting new patients/);
+  });
+
+  it('shows a pending hospital only after approval', async () => {
+    const repo = createDemoRepository({ latencyMs: 0 });
+    await expect(repo.getHospital('demo-h6')).rejects.toMatchObject({ kind: 'not_found' });
+    await repo.signIn('admin');
+    await repo.adminChangeListing('demo-h6', { action: 'approve', reason: 'meets_criteria' });
+    expect((await repo.getHospital('demo-h6')).hospital.id).toBe('demo-h6');
+  });
+});
+
+describe('demo sign-in and profile', () => {
+  it('keeps profiles per email account, in memory only', async () => {
+    const repo = createDemoRepository({ latencyMs: 0 });
+    await repo.signInWithEmail('a@example.com');
+    await repo.saveMyProfile(patientInput.contact);
+    expect((await repo.getMyProfile())?.fullName).toBe('Fictional Patient');
+    await repo.signInWithEmail('b@example.com');
+    expect(await repo.getMyProfile()).toBeNull();
+    const stored = JSON.stringify([...((SecureStore as unknown as { __store: Map<string, string> }).__store.entries())]);
+    expect(stored).not.toContain('Fictional Patient');
+  });
+
+  it('rejects an invalid email', async () => {
+    const repo = createDemoRepository({ latencyMs: 0 });
+    await expect(repo.signInWithEmail('nope')).rejects.toMatchObject({ kind: 'validation' });
+  });
+});
+
 describe('validateApiUrl', () => {
   it('requires HTTPS outside local development', () => {
     expect(validateApiUrl('https://api.example.com/', false)).toBe('https://api.example.com');
