@@ -1,0 +1,80 @@
+{
+  "duration": 161.51,
+  "chapters": [
+    {
+      "id": "intro",
+      "title": "Welcome",
+      "start": 0
+    },
+    {
+      "id": "search",
+      "title": "Search",
+      "start": 14.45
+    },
+    {
+      "id": "results",
+      "title": "Compare",
+      "start": 25.21
+    },
+    {
+      "id": "filters",
+      "title": "Filters",
+      "start": 38.61
+    },
+    {
+      "id": "hospital",
+      "title": "Hospital profile",
+      "start": 51.61
+    },
+    {
+      "id": "trip",
+      "title": "Plan your trip",
+      "start": 60.61
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews",
+      "start": 73.14
+    },
+    {
+      "id": "saved",
+      "title": "Saved",
+      "start": 80.93
+    },
+    {
+      "id": "request",
+      "title": "Ask for free",
+      "start": 86.66
+    },
+    {
+      "id": "consent",
+      "title": "Consent",
+      "start": 97.39
+    },
+    {
+      "id": "confirmation",
+      "title": "Confirmation",
+      "start": 105.74
+    },
+    {
+      "id": "journey",
+      "title": "My journey",
+      "start": 114.15
+    },
+    {
+      "id": "account",
+      "title": "Sign in",
+      "start": 122.43
+    },
+    {
+      "id": "admin",
+      "title": "Listings admin",
+      "start": 128.6
+    },
+    {
+      "id": "outro",
+      "title": "What's next",
+      "start": 143.52
+    }
+  ]
+}
