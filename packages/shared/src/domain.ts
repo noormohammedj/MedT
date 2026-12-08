@@ -246,6 +246,20 @@ export interface ConfirmedAppointment {
   confirmedAt: string;
 }
 
+/** Travel help a patient can ask for with their inquiry. A request, not a booking. */
+export type TripHelp = 'stay_near_hospital' | 'airport_pickup' | 'visa_letter' | 'interpreter';
+
+/**
+ * Rough, city-level planning estimates for non-medical trip costs, in INR.
+ * DEMO VALUES: illustrative only, not quotes from any provider.
+ */
+export interface CityTripEstimate {
+  cityId: string;
+  stayPerNightInr: { min: number; max: number };
+  airportPickupInr: { min: number; max: number };
+  nearestAirport: string;
+}
+
 export interface ConfirmedTravelArrangement {
   kind: 'airport_pickup' | 'accommodation' | 'visa_letter';
   summary: string;
@@ -266,6 +280,8 @@ export interface Inquiry {
   hospitalIds: string[];
   requestCoordinatorAssistance: boolean;
   travelTimeframe: TravelTimeframe;
+  /** Non-medical trip help the patient asked for. Requests only, nothing booked. */
+  tripHelp: TripHelp[];
   /** Short, non-clinical description in the patient's words. Sensitive. */
   inquiryText: string;
   patientConsent?: PatientConsent & { consentedAt: string };

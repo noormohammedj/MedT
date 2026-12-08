@@ -8,7 +8,7 @@ This document describes what the pilot does today and what is still missing. It 
 | --- | --- | --- | --- |
 | Hospital, Doctor, PriceRange, Service, Accreditation | Public listing content with `source` labels and verification metadata | Public | Shared seed (fictional), API |
 | Review | Display name, country, rating, text, visit month, specialty, `visitConfirmed`, `moderation` | Public after moderation; may contain health hints | API store |
-| Inquiry | Owner id, channel, status, contact details (name, email, phone, country, language, contact method, time zone), specialty, destination, hospital ids, travel timeframe, **inquiry text**, consent record, confirmed appointment/travel, coordinator contact, timeline | **Sensitive**: contact details plus a health-related question | API store (memory). Demo app: memory only |
+| Inquiry | Owner id, channel, status, contact details (name, email, phone, country, language, contact method, time zone), specialty, destination, hospital ids, travel timeframe, trip help requested (stay, pickup, visa letter, interpreter), **inquiry text**, consent record, confirmed appointment/travel, coordinator contact, timeline | **Sensitive**: contact details plus a health-related question | API store (memory). Demo app: memory only |
 | PatientConsent | Three booleans, consent text version, timestamp | Legal record | Embedded in inquiry |
 | BrokerRecordedConsent | Attestation, method, obtained-at, text version | Legal record | Embedded in inquiry |
 | TimelineEvent | Actor id, role, display label, status change, short operational note | Low; notes must stay non-clinical | Embedded in inquiry |

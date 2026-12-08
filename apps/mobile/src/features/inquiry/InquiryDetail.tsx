@@ -9,6 +9,7 @@ import {
   STATUS_DESCRIPTIONS,
   STATUS_LABELS,
   TIMEFRAME_LABELS,
+  TRIP_HELP_LABELS,
   type ClosedReason,
   type Inquiry,
   type Role,
@@ -117,6 +118,7 @@ export function InquiryDetail({ inquiry, role, onChange }: { inquiry: Inquiry; r
           <Detail label="Hospitals" value={inquiry.hospitalIds.length ? hospitals : 'None selected'} />
           <Detail label="Coordinator help" value={inquiry.requestCoordinatorAssistance ? 'Requested' : 'Not requested'} />
           <Detail label="Travel" value={TIMEFRAME_LABELS[inquiry.travelTimeframe]} />
+          <Detail label="Trip help asked for" value={inquiry.tripHelp?.length ? inquiry.tripHelp.map((t) => TRIP_HELP_LABELS[t].label).join(', ') : 'None'} />
           <Detail label="Language" value={inquiry.contact.preferredLanguage} />
           <Detail label="Contact" value={`${inquiry.contact.fullName} · prefers ${CONTACT_LABEL[inquiry.contact.preferredContactMethod]}`} />
           <Detail label="Question" value={inquiry.inquiryText} />

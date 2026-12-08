@@ -8,9 +8,11 @@ import {
   MAX_HOSPITALS_PER_INQUIRY,
   SPECIALTIES,
   TIMEFRAME_LABELS,
+  TRIP_HELP_LABELS,
   type ConsultationRequestInput,
   type Hospital,
   type TravelTimeframe,
+  type TripHelp,
 } from '@medt/shared';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -32,11 +34,12 @@ export interface ConsultationRequestFormProps {
   initialHospitalIds: string[];
   initialSpecialtyId?: string;
   initialTimeframe?: TravelTimeframe;
+  initialTripHelp?: TripHelp[];
   onSubmit: (input: ConsultationRequestInput) => Promise<void>;
   isOffline?: boolean;
 }
 
-export function ConsultationRequestForm({ candidates, initialHospitalIds, initialSpecialtyId, initialTimeframe, onSubmit, isOffline }: ConsultationRequestFormProps) {
+export function ConsultationRequestForm({ candidates, initialHospitalIds, initialSpecialtyId, initialTimeframe, initialTripHelp, onSubmit, isOffline }: ConsultationRequestFormProps) {
   const [contact, setContact] = useState<ContactDraft>({
     fullName: '',
     email: '',
@@ -50,6 +53,7 @@ export function ConsultationRequestForm({ candidates, initialHospitalIds, initia
   const [coordinatorHelp, setCoordinatorHelp] = useState(initialHospitalIds.length === 0);
   const [specialtyId, setSpecialtyId] = useState<string | undefined>(initialSpecialtyId);
   const [timeframe, setTimeframe] = useState<TravelTimeframe>(initialTimeframe ?? 'flexible');
+  const [tripHelp, setTripHelp] = useState<TripHelp[]>(initialTripHelp ?? []);
   const [inquiryText, setInquiryText] = useState('');
   const [consentHospitals, setConsentHospitals] = useState(false);
   const [consentCoordinator, setConsentCoordinator] = useState(false);
@@ -76,6 +80,7 @@ export function ConsultationRequestForm({ candidates, initialHospitalIds, initia
       hospitalIds,
       requestCoordinatorAssistance: coordinatorHelp,
       travelTimeframe: timeframe,
+      tripHelp,
       inquiryText,
       consent: {
         shareWithSelectedHospitals: consentHospitals as true,
@@ -160,6 +165,20 @@ export function ConsultationRequestForm({ candidates, initialHospitalIds, initia
         />
       </Section>
 
+      <Section title="Help with your trip" subtitle="Optional. Hospitals and coordinators reply with options and prices. Nothing is booked.">
+        <View style={{ gap: spacing.sm }}>
+          {(Object.keys(TRIP_HELP_LABELS) as TripHelp[]).map((t) => (
+            <Checkbox
+              key={t}
+              checked={tripHelp.includes(t)}
+              onChange={(on) => setTripHelp((cur) => (on ? [...cur, t] : cur.filter((x) => x !== t)))}
+              label={TRIP_HELP_LABELS[t].label}
+              description={TRIP_HELP_LABELS[t].description}
+            />
+          ))}
+        </View>
+      </Section>
+
       <Section title="Your question">
         <TextField
           label="What would you like to ask?"
@@ -180,7 +199,7 @@ export function ConsultationRequestForm({ candidates, initialHospitalIds, initia
             checked={consentHospitals}
             onChange={setConsentHospitals}
             label="Share my details with the selected hospitals"
-            description={`Your name, contact details, language, specialty, travel timeframe and question will be sent to ${hospitalTargetText}, so they can reply.`}
+            description={`Your name, contact details, language, specialty, travel timeframe, any trip help you ticked and your question will be sent to ${hospitalTargetText}, so they can reply.`}
             error={errors['consent.shareWithSelectedHospitals']}
           />
           <Checkbox

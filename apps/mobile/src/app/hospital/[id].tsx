@@ -11,6 +11,7 @@ import { DemoBanner } from '@/components/DemoBanner';
 import { HospitalImage, initialsOf } from '@/components/ImagePlaceholder';
 import { RatingBadge } from '@/components/RatingBadge';
 import { Tag } from '@/components/Tag';
+import { TripPlanCard } from '@/components/TripPlanCard';
 import { FACILITY_ICONS, FACILITY_SHORT, SPECIALTY_ICONS } from '@/lib/icons';
 import { PriceRangeCard } from '@/components/PriceRangeCard';
 import { SaveButton } from '@/components/SaveButton';
@@ -125,6 +126,12 @@ export default function HospitalScreen() {
           ))}
         </View>
       </Section>
+
+      <TripPlanCard
+        hospital={h}
+        currency={displayCurrency}
+        onAsk={() => router.push({ pathname: '/request', params: { hospitalIds: h.id, tripHelp: 'stay_near_hospital,airport_pickup,visa_letter' } })}
+      />
 
       <Section
         title="Indicative prices"

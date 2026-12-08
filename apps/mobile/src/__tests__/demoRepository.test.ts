@@ -1,12 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
-import { CONSENT_TEXT_VERSION, type BrokerInquiryInput } from '@medt/shared';
+import { CONSENT_TEXT_VERSION, type ConsultationRequestInput } from '@medt/shared';
 import { createDemoRepository } from '@/data/demoRepository';
 import { validateApiUrl } from '@/lib/config';
 
-const brokerInput: BrokerInquiryInput = {
+const patientInput: ConsultationRequestInput = {
   contact: {
-    fullName: 'Fictional Lead',
-    email: 'lead@example.com',
+    fullName: 'Fictional Patient',
+    email: 'fictional@example.com',
     phone: { countryCode: '+62', number: '81234567' },
     countryOfResidence: 'Indonesia',
     preferredLanguage: 'Bahasa Indonesia',
@@ -17,53 +17,49 @@ const brokerInput: BrokerInquiryInput = {
   hospitalIds: ['demo-h2'],
   requestCoordinatorAssistance: false,
   travelTimeframe: 'flexible',
-  inquiryText: 'Patient would like to ask about a knee consultation and indicative costs.',
-  saveAsDraft: false,
-  consent: { patientConsentObtained: true, method: 'written_form', obtainedAt: new Date(Date.now() - 60_000).toISOString(), consentTextVersion: CONSENT_TEXT_VERSION },
+  tripHelp: ['stay_near_hospital', 'airport_pickup'],
+  inquiryText: 'I would like to ask about a knee consultation and indicative costs.',
+  consent: { shareWithSelectedHospitals: true, shareWithCoordinator: true, acknowledgesNotAnAppointment: true, consentTextVersion: CONSENT_TEXT_VERSION },
 };
 
 describe('demo repository', () => {
-  it('shows brokers only their own leads, and hides other leads by id', async () => {
+  it('lists only the signed-in patient\'s own inquiries, with the trip help they asked for', async () => {
     const repo = createDemoRepository({ latencyMs: 0 });
-    await repo.signIn('broker_a');
-    const lead = await repo.createBrokerInquiry(brokerInput);
-    expect(await repo.listBrokerInquiries()).toHaveLength(1);
-
-    await repo.signIn('broker_b');
-    expect(await repo.listBrokerInquiries()).toHaveLength(0);
-    await expect(repo.getInquiry(lead.id)).rejects.toMatchObject({ kind: 'not_found' });
+    await repo.signIn('patient');
+    const inquiry = await repo.submitConsultationRequest(patientInput);
+    expect(inquiry.tripHelp).toEqual(['stay_near_hospital', 'airport_pickup']);
+    expect(await repo.listMyInquiries()).toHaveLength(1);
+    await repo.signOut();
+    await expect(repo.getInquiry(inquiry.id)).rejects.toMatchObject({ kind: 'unauthorized' });
   });
 
   it('does not write inquiry text or contact details to device storage', async () => {
     const repo = createDemoRepository({ latencyMs: 0 });
-    await repo.signIn('broker_a');
-    await repo.createBrokerInquiry(brokerInput);
+    await repo.signIn('patient');
+    await repo.submitConsultationRequest(patientInput);
     const stored = JSON.stringify([...((SecureStore as unknown as { __store: Map<string, string> }).__store.entries())]);
     expect(stored).not.toContain('knee consultation');
-    expect(stored).not.toContain('lead@example.com');
+    expect(stored).not.toContain('fictional@example.com');
   });
 
-  it('only exposes allowed status changes to brokers', async () => {
+  it('does not let a patient advance hospital-side statuses', async () => {
     const repo = createDemoRepository({ latencyMs: 0 });
-    await repo.signIn('broker_a');
-    const lead = await repo.createBrokerInquiry({ ...brokerInput, saveAsDraft: true });
-    expect(lead.status).toBe('draft');
-    const submitted = await repo.changeInquiryStatus(lead.id, { toStatus: 'submitted' });
-    expect(submitted.timeline.at(-1)).toMatchObject({ toStatus: 'submitted', actor: { role: 'broker' } });
-    await expect(repo.changeInquiryStatus(lead.id, { toStatus: 'consultation_proposed' })).rejects.toMatchObject({ kind: 'conflict' });
+    await repo.signIn('patient');
+    const inquiry = await repo.submitConsultationRequest(patientInput);
+    await expect(repo.changeInquiryStatus(inquiry.id, { toStatus: 'consultation_proposed' })).rejects.toMatchObject({ kind: 'conflict' });
   });
 
   it('never creates an appointment until the demo coordinator confirms one', async () => {
     const repo = createDemoRepository({ latencyMs: 0 });
-    await repo.signIn('broker_a');
-    let lead = await repo.createBrokerInquiry(brokerInput);
+    await repo.signIn('patient');
+    let inquiry = await repo.submitConsultationRequest(patientInput);
     for (const expected of ['awaiting_hospital_response', 'consultation_proposed', 'patient_decision_pending']) {
-      lead = await repo.simulateHospitalProgress(lead.id);
-      expect(lead.status).toBe(expected);
-      expect(lead.confirmedAppointment).toBeUndefined();
+      inquiry = await repo.simulateHospitalProgress(inquiry.id);
+      expect(inquiry.status).toBe(expected);
+      expect(inquiry.confirmedAppointment).toBeUndefined();
     }
-    lead = await repo.simulateHospitalProgress(lead.id);
-    expect(lead.confirmedAppointment).toBeDefined();
+    inquiry = await repo.simulateHospitalProgress(inquiry.id);
+    expect(inquiry.confirmedAppointment).toBeDefined();
   });
 });
 

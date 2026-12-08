@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Switch, View } from 'react-native';
 import type { SupportedCurrency } from '@medt/shared';
 import { DEMO_RATES } from '@medt/shared';
@@ -31,15 +30,10 @@ export default function AccountScreen() {
           <AppText variant="bodyStrong">{session ? session.displayName : 'Browsing without an account'}</AppText>
           <AppText variant="small" tone="muted">
             {session
-              ? `Signed in as ${session.role}. Pilot sign-in uses demo accounts only.`
+              ? 'Pilot sign-in uses a demo patient account only.'
               : 'You can browse freely. A demo patient account is created when you send your first inquiry.'}
           </AppText>
           {session ? <Button label="Sign out" variant="secondary" onPress={() => void signOut()} /> : null}
-        </Card>
-        <Card>
-          <AppText variant="bodyStrong">Are you a care broker?</AppText>
-          <AppText variant="small" tone="muted">Submit consented patient inquiries and track their status.</AppText>
-          <Button label="Open broker workspace" variant="secondary" icon="briefcase-outline" onPress={() => router.push('/broker')} />
         </Card>
       </Section>
 

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { tripHelpSchema, type TripHelp } from '@medt/shared';
 import { DemoBanner } from '@/components/DemoBanner';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/States';
@@ -9,7 +10,8 @@ import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useApp } from '@/state/AppProvider';
 
 export default function RequestScreen() {
-  const params = useLocalSearchParams<{ hospitalIds?: string }>();
+  const params = useLocalSearchParams<{ hospitalIds?: string; tripHelp?: string }>();
+  const initialTripHelp = (params.tripHelp ?? '').split(',').filter((t): t is TripHelp => tripHelpSchema.safeParse(t).success);
   const initialIds = params.hospitalIds ? params.hospitalIds.split(',').filter(Boolean) : [];
   const { repo, savedIds, search, ensurePatientSession } = useApp();
   const { isOffline } = useNetworkStatus();
@@ -46,6 +48,7 @@ export default function RequestScreen() {
         initialHospitalIds={initialIds}
         initialSpecialtyId={firstSpecialty}
         initialTimeframe={search.timeframe}
+        initialTripHelp={initialTripHelp}
         isOffline={isOffline}
         onSubmit={async (input) => {
           await ensurePatientSession();

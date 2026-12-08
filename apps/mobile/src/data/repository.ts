@@ -1,12 +1,10 @@
 import type {
-  BrokerInquiryInput,
   City,
   ConsultationRequestInput,
   Hospital,
   HospitalSearchQuery,
   Inquiry,
   InquirySummary,
-  ReferralTerms,
   RequestExpectations,
   Review,
   ReviewReportInput,
@@ -22,7 +20,8 @@ export interface Session {
   displayName: string;
 }
 
-export type DemoPersona = 'patient' | 'broker_a' | 'broker_b';
+/** The mobile app is patient-only. Partner (broker) roles exist server-side for a future partner portal. */
+export type DemoPersona = 'patient';
 
 /**
  * Everything the app needs from a backend. Two implementations:
@@ -52,10 +51,6 @@ export interface MedtRepository {
 
   submitReview(input: ReviewSubmissionInput): Promise<{ id: string; moderation: string }>;
   reportReview(id: string, input: ReviewReportInput): Promise<void>;
-
-  listBrokerInquiries(): Promise<InquirySummary[]>;
-  createBrokerInquiry(input: BrokerInquiryInput): Promise<Inquiry>;
-  getReferralTerms(): Promise<ReferralTerms>;
 }
 
 /** Demo-only operations used by clearly labelled "demo controls". */

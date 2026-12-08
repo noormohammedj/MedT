@@ -1,4 +1,4 @@
-import type { City, Facility, Specialty, TravelTimeframe } from './domain';
+import type { City, CityTripEstimate, Facility, Specialty, TravelTimeframe, TripHelp } from './domain';
 
 export const SPECIALTIES: Specialty[] = [
   { id: 'cardiology', name: 'Heart care', description: 'Heart and blood vessel consultations, tests and procedures.' },
@@ -36,6 +36,27 @@ export const TIMEFRAME_LABELS: Record<TravelTimeframe, string> = {
   '3_to_6_months': 'In 3 to 6 months',
   flexible: "I'm flexible",
 };
+
+export const TRIP_HELP_LABELS: Record<TripHelp, { label: string; description: string }> = {
+  stay_near_hospital: { label: 'Stay near the hospital', description: 'Hotel or serviced apartment options for you and a companion.' },
+  airport_pickup: { label: 'Airport pickup', description: 'A car from the airport to your stay or the hospital.' },
+  visa_letter: { label: 'Medical visa letter', description: 'Hospitals can issue an invitation letter once a consultation is proposed.' },
+  interpreter: { label: 'Interpreter', description: 'Language support during consultations.' },
+};
+
+/** DEMO planning estimates. Illustrative only; not quotes. */
+export const CITY_TRIP_ESTIMATES: CityTripEstimate[] = [
+  { cityId: 'chennai', stayPerNightInr: { min: 2500, max: 6000 }, airportPickupInr: { min: 800, max: 1500 }, nearestAirport: 'Chennai (MAA)' },
+  { cityId: 'bengaluru', stayPerNightInr: { min: 3000, max: 7000 }, airportPickupInr: { min: 1200, max: 2200 }, nearestAirport: 'Bengaluru (BLR)' },
+  { cityId: 'hyderabad', stayPerNightInr: { min: 2500, max: 6000 }, airportPickupInr: { min: 1000, max: 1800 }, nearestAirport: 'Hyderabad (HYD)' },
+  { cityId: 'kochi', stayPerNightInr: { min: 2000, max: 5000 }, airportPickupInr: { min: 900, max: 1600 }, nearestAirport: 'Kochi (COK)' },
+  { cityId: 'new_delhi', stayPerNightInr: { min: 3000, max: 8000 }, airportPickupInr: { min: 900, max: 1800 }, nearestAirport: 'New Delhi (DEL)' },
+  { cityId: 'mumbai', stayPerNightInr: { min: 3500, max: 9000 }, airportPickupInr: { min: 1000, max: 2000 }, nearestAirport: 'Mumbai (BOM)' },
+];
+
+export function tripEstimateFor(cityId: string): CityTripEstimate | undefined {
+  return CITY_TRIP_ESTIMATES.find((e) => e.cityId === cityId);
+}
 
 export const LANGUAGES = ['English', 'Bahasa Indonesia', 'Bahasa Melayu', 'Mandarin', 'Tamil', 'Hindi', 'Arabic'];
 

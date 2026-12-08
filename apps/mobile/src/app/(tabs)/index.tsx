@@ -57,10 +57,10 @@ export default function HomeScreen() {
               </Pressable>
             </View>
             <AppText variant="display" tone="inverse" style={{ marginTop: spacing.lg }}>
-              Care in India,{'\n'}planned with you
+              Your medical trip{'\n'}to India, made simple
             </AppText>
             <AppText tone="inverse" style={{ opacity: 0.9, marginTop: spacing.xs }}>
-              Compare hospitals and prices, then ask. You stay in charge of medical decisions.
+              Compare hospitals, prices, stays and travel help in one place. You stay in charge of medical decisions.
             </AppText>
           </View>
         </View>
@@ -184,6 +184,15 @@ export default function HomeScreen() {
             </ScrollView>
           </Block>
 
+          <Block title="How your medical trip works" subtitle="From first question to travelling home.">
+            <View style={styles.trust}>
+              <Step n={1} title="Compare hospitals" body="Prices, verification, languages and reviews side by side." />
+              <Step n={2} title="Ask for free" body="Send one inquiry for care, stay and airport pickup." />
+              <Step n={3} title="Plan with a coordinator" body="Hospitals reply with consultation options. Visa letters come from the hospital." />
+              <Step n={4} title="Travel with support" body="Your journey, times and contacts in My journey." />
+            </View>
+          </Block>
+
           {/* Trust strip */}
           <View style={styles.trust}>
             <Trust icon="shield-checkmark" title="Clear verification" body="See what MedT checked, and when." />
@@ -256,6 +265,20 @@ function Block({ title, subtitle, action, onAction, children }: { title: string;
         ) : null}
       </View>
       {children}
+    </View>
+  );
+}
+
+function Step({ n, title, body }: { n: number; title: string; body: string }) {
+  return (
+    <View style={styles.trustItem} accessible accessibilityLabel={`Step ${n}: ${title}. ${body}`}>
+      <View style={[styles.trustIcon, { backgroundColor: colors.primary }]}>
+        <AppText variant="smallStrong" tone="inverse">{n}</AppText>
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong">{title}</AppText>
+        <AppText variant="small" tone="muted">{body}</AppText>
+      </View>
     </View>
   );
 }

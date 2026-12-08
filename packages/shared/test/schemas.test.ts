@@ -37,6 +37,12 @@ describe('consultationRequestSchema', () => {
     expect(parsed.contact.phone.number).toBe('91234567');
   });
 
+  it('defaults trip help to none and rejects unknown kinds', () => {
+    expect(consultationRequestSchema.parse(validRequest()).tripHelp).toEqual([]);
+    expect(consultationRequestSchema.parse({ ...validRequest(), tripHelp: ['stay_near_hospital', 'airport_pickup'] }).tripHelp).toHaveLength(2);
+    expect(consultationRequestSchema.safeParse({ ...validRequest(), tripHelp: ['flight_booking'] }).success).toBe(false);
+  });
+
   it('rejects a request without consent to share with hospitals', () => {
     const input = validRequest();
     input.consent.shareWithSelectedHospitals = false as unknown as true;

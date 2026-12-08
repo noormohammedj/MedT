@@ -8,14 +8,11 @@
  * - Replace by setting EXPO_PUBLIC_DATA_SOURCE=api.
  */
 import {
-  brokerInquirySchema,
   changeStatus,
   CITIES,
   consultationRequestSchema,
-  createBrokerInquiry,
   createCounterIds,
   createPatientInquiry,
-  DEFAULT_REFERRAL_TERMS,
   DEFAULT_REQUEST_EXPECTATIONS,
   DEMO_HOSPITALS,
   DEMO_REVIEWS,
@@ -40,13 +37,11 @@ import { secureStorage, STORAGE_KEYS } from './secureStorage';
 
 const PERSONAS: Record<DemoPersona, Session> = {
   patient: { userId: 'usr_demo_patient', role: 'patient', displayName: 'Demo patient' },
-  broker_a: { userId: 'usr_demo_broker_a', role: 'broker', displayName: 'Demo broker A' },
-  broker_b: { userId: 'usr_demo_broker_b', role: 'broker', displayName: 'Demo broker B' },
 };
 
 const ROLE_LABEL: Record<Role, string> = {
   patient: 'You',
-  broker: 'Broker',
+  broker: 'Partner',
   coordinator: 'MedT coordinator (demo)',
   hospital_staff: 'Hospital international desk (demo)',
 };
@@ -194,28 +189,6 @@ export function createDemoRepository({ latencyMs = 350 }: DemoRepositoryOptions 
         { send: true },
       ),
     reportReview: () => io(() => undefined, { send: true }),
-
-    listBrokerInquiries: () =>
-      io(async () => {
-        const s = await requireSession('broker');
-        return [...inquiries.values()].filter((i) => i.channel === 'broker' && i.ownerId === s.userId).sort(byUpdated).map(toSummary);
-      }),
-    createBrokerInquiry: (input) =>
-      io(
-        async () => {
-          const s = await requireSession('broker');
-          const { inquiry } = createBrokerInquiry(brokerInquirySchema.parse(input), actorFor(s), ids);
-          const withContact = { ...inquiry, coordinatorContact: demoCoordinatorContact() };
-          inquiries.set(inquiry.id, withContact);
-          return withContact;
-        },
-        { send: true },
-      ),
-    getReferralTerms: () =>
-      io(async () => {
-        await requireSession('broker');
-        return DEFAULT_REFERRAL_TERMS;
-      }),
 
     /**
      * DEMO CONTROL: plays the coordinator/hospital side one step at a time so

@@ -6,13 +6,11 @@
  */
 import NetInfo from '@react-native-community/netinfo';
 import type {
-  BrokerInquiryInput,
   ConsultationRequestInput,
   Hospital,
   HospitalSearchQuery,
   Inquiry,
   InquirySummary,
-  ReferralTerms,
   RequestExpectations,
   Review,
   ReviewReportInput,
@@ -93,7 +91,7 @@ export function createHttpRepository(baseUrl: string): MedtRepository {
     async signIn(persona: DemoPersona) {
       // Pilot only: demo sign-in. Replace with OIDC (PKCE) before real users.
       const res = await request<{ token: string; user: { id: string; role: Session['role'] } }>('POST', '/v1/auth/demo-sign-in', { persona }, { auth: false });
-      const session: Session = { userId: res.user.id, role: res.user.role, displayName: persona === 'patient' ? 'Demo patient' : persona === 'broker_a' ? 'Demo broker A' : 'Demo broker B' };
+      const session: Session = { userId: res.user.id, role: res.user.role, displayName: 'Demo patient' };
       await secureStorage.set(STORAGE_KEYS.token, res.token);
       await secureStorage.set(STORAGE_KEYS.session, JSON.stringify(session));
       return session;
@@ -113,8 +111,5 @@ export function createHttpRepository(baseUrl: string): MedtRepository {
       await request('POST', `/v1/reviews/${encodeURIComponent(id)}/report`, input);
     },
 
-    listBrokerInquiries: async () => (await request<{ inquiries: InquirySummary[] }>('GET', '/v1/broker/inquiries')).inquiries,
-    createBrokerInquiry: async (input: BrokerInquiryInput) => (await request<{ inquiry: Inquiry }>('POST', '/v1/broker/inquiries', input)).inquiry,
-    getReferralTerms: () => request<ReferralTerms>('GET', '/v1/broker/referral-terms'),
   };
 }

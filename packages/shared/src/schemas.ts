@@ -30,6 +30,8 @@ export const phoneSchema = z.object({
 });
 
 export const contactMethodSchema = z.enum(['email', 'phone', 'whatsapp']);
+export const tripHelpSchema = z.enum(['stay_near_hospital', 'airport_pickup', 'visa_letter', 'interpreter']);
+
 export const travelTimeframeSchema = z.enum(['within_1_month', '1_to_3_months', '3_to_6_months', 'flexible']);
 export const inquiryStatusSchema = z.enum(INQUIRY_STATUSES as [string, ...string[]]);
 export const closedReasonSchema = z.enum([
@@ -82,6 +84,7 @@ export const consultationRequestSchema = z
     hospitalIds: hospitalIdsSchema,
     requestCoordinatorAssistance: z.boolean(),
     travelTimeframe: travelTimeframeSchema,
+    tripHelp: z.array(tripHelpSchema).max(4).default([]),
     inquiryText: inquiryTextSchema,
     consent: patientConsentSchema,
   })

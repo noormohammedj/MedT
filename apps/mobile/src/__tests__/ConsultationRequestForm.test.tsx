@@ -82,7 +82,8 @@ describe('ConsultationRequestForm', () => {
     const input = onSubmit.mock.calls[0]![0];
     expect(input.hospitalIds).toEqual([hospital.id]);
     expect(input.contact).toMatchObject({ fullName: 'Fictional Patient', countryOfResidence: 'Singapore', phone: { countryCode: '+65', number: '91234567' } });
-    expect(Object.keys(input).sort()).toEqual(['consent', 'contact', 'hospitalIds', 'inquiryText', 'requestCoordinatorAssistance', 'specialtyId', 'travelTimeframe']);
+    expect(Object.keys(input).sort()).toEqual(['consent', 'contact', 'hospitalIds', 'inquiryText', 'requestCoordinatorAssistance', 'specialtyId', 'travelTimeframe', 'tripHelp']);
+    expect(input.tripHelp).toEqual([]);
   });
 
   it('shows a safe error message when sending fails', async () => {
