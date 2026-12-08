@@ -1,0 +1,24 @@
+{
+  "name": "medt",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MedT pilot: medical-travel coordination marketplace (mobile app, small API, shared contracts).",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "api:dev": "npm run dev -w @medt/api",
+    "mobile:start": "npm run start -w @medt/mobile"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "overrides": {
+    "react": "19.3.0"
+  }
+}
