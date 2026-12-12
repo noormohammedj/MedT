@@ -7,6 +7,7 @@ import { CITIES, DEMO_HOSPITALS, formatMoney, SPECIALTIES, TIMEFRAME_LABELS, typ
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { DemoBanner } from '@/components/DemoBanner';
+import { FadeIn } from '@/components/FadeIn';
 import { HospitalImage, initialsOf } from '@/components/ImagePlaceholder';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { RatingBadge } from '@/components/RatingBadge';
@@ -19,7 +20,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { cityName, specialtyName } from '@/lib/format';
 import { SPECIALTY_ICONS } from '@/lib/icons';
 import { useApp } from '@/state/AppProvider';
-import { colors, radii, shadow, spacing } from '@/theme/tokens';
+import { colors, radii, spacing } from '@/theme/tokens';
 
 type Sheet = 'specialty' | 'city' | 'when' | null;
 
@@ -35,14 +36,11 @@ export default function HomeScreen() {
     <View style={styles.root}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxxl }} keyboardShouldPersistTaps="handled">
-        {/* Colour header */}
-        <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
+        {/* Hero: quiet light canvas, one large headline, one action */}
+        <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
           <View style={styles.inner}>
             <View style={styles.brandRow}>
-              <View style={styles.logo} importantForAccessibility="no-hide-descendants">
-                <Ionicons name="medical" size={18} color={colors.primary} />
-              </View>
-              <AppText variant="title" tone="inverse" accessibilityLabel="medT">
+              <AppText variant="heading" accessibilityLabel="medT" style={styles.wordmark}>
                 medT
               </AppText>
               <View style={{ flex: 1 }} />
@@ -53,34 +51,38 @@ export default function HomeScreen() {
                 hitSlop={8}
                 style={styles.heroIcon}
               >
-                <Ionicons name="person-circle-outline" size={28} color={colors.inkInverse} />
+                <Ionicons name="person-circle-outline" size={26} color={colors.ink} />
               </Pressable>
             </View>
-            <AppText variant="display" tone="inverse" style={{ marginTop: spacing.lg }}>
-              Your medical trip{'\n'}to India, made simple
-            </AppText>
-            <AppText tone="inverse" style={{ opacity: 0.9, marginTop: spacing.xs }}>
-              Compare hospitals, prices, stays and travel help in one place. You stay in charge of medical decisions.
-            </AppText>
+            <FadeIn style={styles.heroCopy}>
+              <AppText variant="caption" tone="subtle" style={styles.eyebrow}>
+                MEDICAL TRAVEL TO INDIA
+              </AppText>
+              <AppText variant="display" style={styles.heroTitle}>
+                Care abroad.{'\n'}Planned with clarity.
+              </AppText>
+              <AppText tone="muted" style={styles.heroLead}>
+                Compare hospitals, prices, stays and travel help in one place. You stay in charge of medical decisions.
+              </AppText>
+            </FadeIn>
           </View>
         </View>
 
         <View style={[styles.inner, styles.content]}>
           {/* Search card */}
-          <View style={styles.searchCard}>
-            <SearchRow icon="medkit" label="Care you need" value={search.specialtyId ? specialtyName(search.specialtyId) : undefined} placeholder="Any specialty" onPress={() => setSheet('specialty')} />
+          <FadeIn delay={120} style={styles.searchCard}>
+            <SearchRow icon="medkit-outline" label="Care you need" value={search.specialtyId ? specialtyName(search.specialtyId) : undefined} placeholder="Any specialty" onPress={() => setSheet('specialty')} />
             <View style={styles.rowDivider} />
-            <SearchRow icon="location" label="Destination in India" value={search.cityId ? cityName(search.cityId) : undefined} placeholder="Any city" onPress={() => setSheet('city')} />
+            <SearchRow icon="location-outline" label="Destination in India" value={search.cityId ? cityName(search.cityId) : undefined} placeholder="Any city" onPress={() => setSheet('city')} />
             <View style={styles.rowDivider} />
-            <SearchRow icon="calendar" label="When you might travel" value={search.timeframe ? TIMEFRAME_LABELS[search.timeframe] : undefined} placeholder="I'm flexible" onPress={() => setSheet('when')} />
-            <Button label="Search hospitals" variant="cta" icon="search" onPress={goSearch} fullWidth style={{ marginTop: spacing.md }} />
+            <SearchRow icon="calendar-outline" label="When you might travel" value={search.timeframe ? TIMEFRAME_LABELS[search.timeframe] : undefined} placeholder="I'm flexible" onPress={() => setSheet('when')} />
+            <Button label="Search hospitals" variant="cta" onPress={goSearch} fullWidth style={{ marginTop: spacing.md }} />
             <View style={styles.reassure}>
-              <Ionicons name="shield-checkmark-outline" size={14} color={colors.success} importantForAccessibility="no" />
-              <AppText variant="caption" tone="muted">
+              <AppText variant="caption" tone="subtle">
                 Free to ask. Nothing is booked until you confirm.
               </AppText>
             </View>
-          </View>
+          </FadeIn>
 
           <DemoBanner />
 
@@ -99,9 +101,9 @@ export default function HomeScreen() {
                   style={({ pressed }) => [styles.specialty, pressed && { opacity: 0.8 }]}
                 >
                   <View style={styles.specialtyIcon}>
-                    <Ionicons name={SPECIALTY_ICONS[s.id] ?? 'medkit'} size={26} color={colors.primary} importantForAccessibility="no" />
+                    <Ionicons name={SPECIALTY_ICONS[s.id] ?? 'medkit'} size={24} color={colors.ink} importantForAccessibility="no" />
                   </View>
-                  <AppText variant="smallStrong" style={{ textAlign: 'center' }} numberOfLines={2}>
+                  <AppText variant="small" style={{ textAlign: 'center' }} numberOfLines={2}>
                     {s.name}
                   </AppText>
                 </Pressable>
@@ -184,14 +186,19 @@ export default function HomeScreen() {
             </ScrollView>
           </Block>
 
-          <Block title="How your medical trip works" subtitle="From first question to travelling home.">
-            <View style={styles.trust}>
+          {/* Dark chapter band */}
+          <View style={styles.band}>
+            <AppText variant="caption" style={styles.bandEyebrow}>HOW IT WORKS</AppText>
+            <AppText variant="title" tone="inverse" style={styles.bandTitle}>
+              From first question{'\n'}to travelling home.
+            </AppText>
+            <View style={{ gap: spacing.xl, marginTop: spacing.xl }}>
               <Step n={1} title="Compare hospitals" body="Prices, verification, languages and reviews side by side." />
               <Step n={2} title="Ask for free" body="Send one inquiry for care, stay and airport pickup." />
               <Step n={3} title="Plan with a coordinator" body="Hospitals reply with consultation options. Visa letters come from the hospital." />
               <Step n={4} title="Travel with support" body="Your journey, times and contacts in My journey." />
             </View>
-          </Block>
+          </View>
 
           {/* Trust strip */}
           <View style={styles.trust}>
@@ -238,11 +245,11 @@ function SearchRow({ icon, label, value, placeholder, onPress }: { icon: keyof t
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value ?? placeholder}. Change`}
-      style={({ pressed }) => [styles.searchRow, pressed && { backgroundColor: colors.primarySoft }]}
+      style={({ pressed }) => [styles.searchRow, pressed && { backgroundColor: colors.bg }]}
     >
-      <Ionicons name={icon} size={22} color={colors.primary} importantForAccessibility="no" />
+      <Ionicons name={icon} size={22} color={colors.inkSubtle} importantForAccessibility="no" />
       <View style={{ flex: 1 }}>
-        <AppText variant="caption" tone="subtle">{label.toUpperCase()}</AppText>
+        <AppText variant="caption" tone="subtle">{label}</AppText>
         <AppText variant="bodyStrong" tone={value ? 'default' : 'subtle'}>{value ?? placeholder}</AppText>
       </View>
       <Ionicons name="chevron-down" size={18} color={colors.inkSubtle} importantForAccessibility="no" />
@@ -271,13 +278,11 @@ function Block({ title, subtitle, action, onAction, children }: { title: string;
 
 function Step({ n, title, body }: { n: number; title: string; body: string }) {
   return (
-    <View style={styles.trustItem} accessible accessibilityLabel={`Step ${n}: ${title}. ${body}`}>
-      <View style={[styles.trustIcon, { backgroundColor: colors.primary }]}>
-        <AppText variant="smallStrong" tone="inverse">{n}</AppText>
-      </View>
-      <View style={{ flex: 1 }}>
-        <AppText variant="bodyStrong">{title}</AppText>
-        <AppText variant="small" tone="muted">{body}</AppText>
+    <View style={styles.stepItem} accessible accessibilityLabel={`Step ${n}: ${title}. ${body}`}>
+      <AppText variant="title" style={styles.stepNum}>{String(n).padStart(2, '0')}</AppText>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="bodyStrong" tone="inverse">{title}</AppText>
+        <AppText variant="small" style={{ color: '#A1A1A6' }}>{body}</AppText>
       </View>
     </View>
   );
@@ -287,7 +292,7 @@ function Trust({ icon, title, body }: { icon: keyof typeof Ionicons.glyphMap; ti
   return (
     <View style={styles.trustItem}>
       <View style={styles.trustIcon}>
-        <Ionicons name={icon} size={18} color={colors.primary} importantForAccessibility="no" />
+        <Ionicons name={icon} size={20} color={colors.primary} importantForAccessibility="no" />
       </View>
       <View style={{ flex: 1 }}>
         <AppText variant="smallStrong">{title}</AppText>
@@ -299,24 +304,33 @@ function Trust({ icon, title, body }: { icon: keyof typeof Ionicons.glyphMap; ti
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  inner: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: spacing.lg },
-  hero: { backgroundColor: colors.primary, paddingBottom: 72, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  logo: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  inner: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: spacing.xl },
+  hero: { backgroundColor: colors.bg, paddingBottom: spacing.xxl },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  wordmark: { letterSpacing: -0.6 },
   heroIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  content: { marginTop: -56, gap: spacing.xxl },
-  searchCard: { backgroundColor: colors.surface, borderRadius: radii.xl, padding: spacing.md, ...shadow.raised },
+  heroCopy: { alignItems: 'center', paddingTop: spacing.xxxl, gap: spacing.sm },
+  eyebrow: { letterSpacing: 1.2, fontWeight: '600' },
+  heroTitle: { textAlign: 'center', fontSize: 36, lineHeight: 40, letterSpacing: -1.1 },
+  heroLead: { textAlign: 'center', maxWidth: 360, marginTop: spacing.xs },
+  content: { gap: spacing.xxxl + spacing.sm },
+  searchCard: { backgroundColor: colors.surface, borderRadius: radii.xl, padding: spacing.lg },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.sm, borderRadius: radii.md },
   rowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 44 },
-  reassure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.sm },
-  hList: { gap: spacing.md, paddingRight: spacing.lg },
-  specialty: { width: 88, alignItems: 'center', gap: spacing.sm },
-  specialtyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.card },
-  mini: { width: 240, backgroundColor: colors.surface, borderRadius: radii.lg, overflow: 'hidden', ...shadow.card },
-  miniBody: { padding: spacing.md, gap: 6 },
+  reassure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.md },
+  hList: { gap: spacing.md, paddingRight: spacing.xl },
+  specialty: { width: 92, alignItems: 'center', gap: spacing.sm },
+  specialtyIcon: { width: 72, height: 72, borderRadius: radii.lg, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  mini: { width: 250, backgroundColor: colors.surface, borderRadius: radii.lg, overflow: 'hidden' },
+  miniBody: { padding: spacing.lg, gap: 6 },
   city: { borderRadius: radii.lg, overflow: 'hidden' },
   cityLabel: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.xl + 8 },
-  trust: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.lg, gap: spacing.lg, ...shadow.card },
+  band: { backgroundColor: '#000000', borderRadius: radii.xl, padding: spacing.xxl, paddingVertical: spacing.xxxl },
+  bandEyebrow: { color: '#A1A1A6', letterSpacing: 1.2, fontWeight: '600' },
+  bandTitle: { marginTop: spacing.sm, fontSize: 28, lineHeight: 32, letterSpacing: -0.8 },
+  stepItem: { flexDirection: 'row', gap: spacing.lg, alignItems: 'flex-start' },
+  stepNum: { color: colors.accentBright, width: 34 },
+  trust: { backgroundColor: colors.surface, borderRadius: radii.xl, padding: spacing.xl, gap: spacing.xl },
   trustItem: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  trustIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  trustIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
 });

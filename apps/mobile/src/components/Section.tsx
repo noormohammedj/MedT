@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors, radii, shadow, spacing } from '@/theme/tokens';
+import { colors, radii, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 
 export function Section({ title, subtitle, right, children, card }: { title: string; subtitle?: string; right?: ReactNode; children: ReactNode; card?: boolean }) {
@@ -8,7 +8,7 @@ export function Section({ title, subtitle, right, children, card }: { title: str
     <View style={[styles.wrap, card && styles.card]}>
       <View style={styles.header}>
         <View style={{ flex: 1, gap: spacing.xxs }}>
-          <AppText variant="heading">{title}</AppText>
+          <AppText variant="title">{title}</AppText>
           {subtitle ? (
             <AppText variant="small" tone="subtle">
               {subtitle}
@@ -24,6 +24,6 @@ export function Section({ title, subtitle, right, children, card }: { title: str
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.lg, ...shadow.card },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
 });

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, History, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LISTING_ACTION_LABELS,
   LISTING_STATUS_LABELS,
@@ -26,23 +26,59 @@ function Cards({ items }: { items: ValueCard[] }) {
   );
 }
 
+const PATIENT_SCREENS = ['04-hospital', '05-trip-plan', '09-trip-help', '10-consent', '15-account', '11-confirmation'];
+
+/**
+ * Sticky scroll chapter: the phone stays pinned while each promise scrolls past,
+ * and the screen changes to match the promise in view.
+ */
 export function Patients() {
+  const [active, setActive] = useState(0);
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.index));
+        }
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
     <section className="section patients" id="patients" aria-labelledby="patients-title">
       <div className="container">
-        <div className="split">
-          <div>
-            <SectionHead
-              eyebrow="For patients"
-              title={<span id="patients-title">Clarity, not pressure</span>}
-              lead="Planning care abroad is stressful. MedT puts the facts, the costs and the logistics in one calm place, and leaves medical decisions to you and your clinicians."
-            />
-            <Cards items={PATIENT_VALUE} />
+        <SectionHead
+          eyebrow="For patients"
+          title={<span id="patients-title">Clarity, not pressure.</span>}
+          lead="Planning care abroad is stressful. MedT puts the facts, the costs and the logistics in one calm place, and leaves medical decisions to you and your clinicians."
+          center
+        />
+        <div className="story">
+          <ol className="story-steps">
+            {PATIENT_VALUE.map((v, n) => (
+              <li key={v.title}>
+                <div
+                  ref={(el) => { refs.current[n] = el; }}
+                  data-index={n}
+                  className={`story-step ${n === active ? 'on' : ''}`}
+                >
+                  <v.icon className="story-icon" aria-hidden />
+                  <h3>{v.title}</h3>
+                  <p>{v.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="story-visual" aria-hidden>
+            <div className="story-sticky">
+              <Phone src={screen(PATIENT_SCREENS[active % PATIENT_SCREENS.length])} screenKey={`p-${active}`} alt="" />
+            </div>
           </div>
-          <Reveal className="split-visual" delay={0.1}>
-            <Phone src={screen('05-trip-plan')} alt="Plan your trip card (demo data)" className="tilt-l" />
-            <Phone src={screen('11-confirmation')} alt="Inquiry confirmation (demo data)" className="tilt-r back" />
-          </Reveal>
         </div>
       </div>
     </section>

@@ -7,8 +7,8 @@ import { AppText } from './AppText';
 export function DemoBanner({ compact }: { compact?: boolean }) {
   return (
     <View style={styles.wrap} accessible accessibilityLabel="Pilot demo. Hospitals, doctors, prices and reviews shown are fictional and not verified.">
-      <Ionicons name="flask-outline" size={16} color={colors.accent} importantForAccessibility="no" />
-      <AppText variant="small" style={{ color: colors.accent, flex: 1 }}>
+      <Ionicons name="information-circle-outline" size={18} color={colors.inkSubtle} importantForAccessibility="no" />
+      <AppText variant="small" tone="muted" style={{ flex: 1 }}>
         {compact
           ? 'Fictional demo listing. Nothing here is verified.'
           : 'Pilot demo: all hospitals, doctors, prices and reviews are fictional and have not been verified.'}
@@ -18,5 +18,5 @@ export function DemoBanner({ compact }: { compact?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', backgroundColor: colors.accentSoft, borderRadius: radii.md, padding: spacing.md },
+  wrap: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
 });

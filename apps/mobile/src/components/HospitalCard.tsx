@@ -4,7 +4,7 @@ import { convertFromInr, formatMoney, type Hospital } from '@medt/shared';
 import { cityName } from '@/lib/format';
 import { FACILITY_ICONS, FACILITY_SHORT } from '@/lib/icons';
 import { useApp } from '@/state/AppProvider';
-import { colors, radii, shadow, spacing } from '@/theme/tokens';
+import { colors, radii, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { HospitalImage, initialsOf } from './ImagePlaceholder';
 import { RatingBadge } from './RatingBadge';
@@ -48,7 +48,7 @@ export function HospitalCard({ hospital, specialtyId, onPress }: Props) {
               {hospital.name}
             </AppText>
             <View style={styles.loc}>
-              <Ionicons name="location" size={13} color={colors.primary} importantForAccessibility="no" />
+              <Ionicons name="location-outline" size={13} color={colors.inkSubtle} importantForAccessibility="no" />
               <AppText variant="small" tone="muted">
                 {hospital.area.replace(' (fictional location)', '')}, {cityName(hospital.cityId)}
               </AppText>
@@ -113,7 +113,7 @@ export function HospitalCard({ hospital, specialtyId, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, overflow: 'hidden', ...shadow.card },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, overflow: 'hidden' },
   badgeOverlay: { position: 'absolute', left: spacing.sm, top: spacing.sm },
   body: { padding: spacing.md, gap: spacing.sm },
   loc: { flexDirection: 'row', alignItems: 'center', gap: 4 },

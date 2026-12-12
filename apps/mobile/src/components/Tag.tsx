@@ -6,7 +6,7 @@ import { AppText } from './AppText';
 type Tone = 'neutral' | 'primary' | 'success' | 'accent';
 const tones: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: colors.surfaceSunken, fg: colors.inkMuted },
-  primary: { bg: colors.primarySoft, fg: colors.primary },
+  primary: { bg: colors.primarySoft, fg: colors.primaryText },
   success: { bg: colors.successSoft, fg: colors.success },
   accent: { bg: colors.accentSoft, fg: colors.accent },
 };
@@ -25,5 +25,5 @@ export function Tag({ label, icon, tone = 'neutral' }: { label: string; icon?: k
 }
 
 const styles = StyleSheet.create({
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.sm },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radii.pill },
 });
