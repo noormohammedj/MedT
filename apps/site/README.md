@@ -2,7 +2,7 @@
 
 An interactive product page for the MedT pilot app: features with real app screens, a narrated walkthrough video, value for patients and hospitals, a trip-estimate playground and the roadmap.
 
-- **Stack:** React 19, Vite 8, TypeScript, Motion (animations), Lucide icons, Plus Jakarta Sans (self-hosted).
+- **Stack:** React 19, Vite 8, TypeScript, Motion (animations), Lucide icons, Inter (self-hosted).
 - **Shared logic:** imports `@medt/shared` so the trip estimate, currency conversion and the listing lifecycle use the same rules and demo data as the app.
 - **Safety tone:** every hospital, price and review is fictional demo data and labelled as such; roadmap items are marked "not available yet"; no diagnosis or outcome claims.
 

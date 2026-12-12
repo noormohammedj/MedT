@@ -57,24 +57,31 @@ export function Faq() {
 
 export function Footer() {
   return (
-    <footer className="footer">
-      <div className="container">
-        <Reveal className="cta-band">
-          <div>
-            <h2>Planning care in India?</h2>
-            <p>MedT is in pilot. Watch the walkthrough to see the patient journey end to end.</p>
-          </div>
-          <a className="btn btn-cta btn-lg" href="#walkthrough">Watch the walkthrough</a>
+    <>
+      <section className="closing" aria-labelledby="closing-title">
+        <Reveal className="container closing-inner">
+          <h2 id="closing-title">Planning care in India?</h2>
+          <p>MedT is in pilot. Watch the walkthrough to see the patient journey end to end.</p>
+          <a className="btn btn-primary btn-lg" href="#walkthrough">Watch the walkthrough</a>
         </Reveal>
-        <div className="footer-row">
-          <a href="#top" className="brand light"><span className="brand-mark" aria-hidden>✱</span>medT</a>
+      </section>
+      <footer className="footer">
+        <div className="container">
           <p className="footer-legal">
             MedT shares information to help you compare and ask questions. It does not diagnose, recommend treatment or promise outcomes.
             Always discuss medical decisions with a licensed clinician. All hospitals, doctors, prices and reviews shown are fictional pilot data.
           </p>
-          <p className="footer-copy">© {new Date().getFullYear()} MedT · Pilot preview</p>
+          <div className="footer-row">
+            <span>© {new Date().getFullYear()} MedT · Pilot preview</span>
+            <nav aria-label="Footer">
+              <a href="#features">Features</a>
+              <a href="#patients">Patients</a>
+              <a href="#hospitals">Hospitals</a>
+              <a href="#faq">FAQ</a>
+            </nav>
+          </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+    </>
   );
 }

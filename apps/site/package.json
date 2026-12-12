@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.2.8",
+    "@fontsource-variable/inter": "^5.3.1",
     "@medt/shared": "0.1.0",
     "lucide-react": "^1.89.0",
     "motion": "^15.0.2",

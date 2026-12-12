@@ -48,41 +48,36 @@ function slideHtml(scene, index) {
     : `<p class="say">${esc(scene.text)}</p>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   *{box-sizing:border-box;margin:0}
-  body{width:1920px;height:1080px;overflow:hidden;font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;color:#fff;
-    background:radial-gradient(1200px 800px at 85% 20%,#7B52F0 0%,transparent 60%),radial-gradient(900px 700px at 0% 100%,#2A0F7A 0%,transparent 60%),linear-gradient(135deg,#3A1A96,#5A2BD9);}
-  .ring{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.08)}
-  .logo{position:absolute;left:110px;top:80px;display:flex;align-items:center;gap:14px;font-weight:800;font-size:40px;letter-spacing:-1px}
-  .logo i{width:52px;height:52px;border-radius:14px;background:#fff;color:#5A2BD9;display:grid;place-items:center;font-style:normal;font-size:34px}
-  .demo{position:absolute;left:110px;bottom:80px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:10px 18px;border-radius:999px;font-size:22px;font-weight:600}
-  .copy{position:absolute;left:110px;top:${isIntro ? 300 : isOutro ? 170 : 250}px;width:${isIntro ? 980 : 900}px}
-  .kicker{display:inline-block;background:#FF5A36;color:#fff;font-weight:800;font-size:22px;letter-spacing:2px;text-transform:uppercase;padding:10px 20px;border-radius:999px}
-  h1{font-size:${isIntro ? 104 : 76}px;line-height:1.04;font-weight:800;letter-spacing:-2.5px;margin:30px 0 34px}
-  .say{font-size:34px;line-height:1.45;color:#E9E3FF;font-weight:500}
-  .road{list-style:none;padding:0;display:grid;gap:18px}
-  .road li{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:22px;padding:22px 28px;display:grid;gap:6px}
-  .road b{font-size:36px}.road span{font-size:26px;color:#E9E3FF}
-  .note{margin-top:24px;font-size:24px;color:#FFD9CC}
-  .phone{position:absolute;right:${isIntro || isOutro ? 210 : 190}px;top:70px;width:440px;height:940px;border-radius:64px;background:#0E0A22;padding:16px;
-    box-shadow:0 60px 120px rgba(10,0,40,.55),0 0 0 2px rgba(255,255,255,.12) inset;transform:rotate(${isIntro ? -4 : 0}deg)}
-  .phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:50px;display:block}
-  .notch{position:absolute;top:30px;left:50%;transform:translateX(-50%);width:120px;height:32px;border-radius:20px;background:#0E0A22}
-  .dots{position:absolute;left:110px;bottom:150px;display:flex;gap:10px}
-  .dot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.25)}.dot.done{background:rgba(255,255,255,.6)}.dot.on{background:#FF5A36;width:44px;border-radius:8px}
+  body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#F5F5F7;background:#000;letter-spacing:-0.01em}
+  .logo{position:absolute;left:120px;top:84px;font-weight:600;font-size:34px;letter-spacing:-1px}
+  .demo{position:absolute;left:120px;bottom:84px;color:#A1A1A6;font-size:22px}
+  .copy{position:absolute;left:120px;top:${isIntro ? 330 : isOutro ? 190 : 270}px;width:${isIntro ? 1000 : 920}px}
+  .kicker{display:block;color:#A1A1A6;font-weight:600;font-size:28px}
+  h1{font-size:${isIntro ? 112 : 80}px;line-height:1.04;font-weight:600;letter-spacing:-0.045em;margin:18px 0 34px}
+  .say{font-size:34px;line-height:1.45;color:#A1A1A6;font-weight:400}
+  .road{list-style:none;padding:0;display:grid;gap:0}
+  .road li{border-top:1px solid #333336;padding:24px 0;display:grid;gap:6px}
+  .road b{font-size:38px;font-weight:600;letter-spacing:-0.03em}.road span{font-size:26px;color:#A1A1A6}
+  .note{margin-top:24px;font-size:24px;color:#FFD479}
+  .stage{position:absolute;right:120px;top:60px;width:600px;height:960px;border-radius:48px;background:#1D1D1F;display:grid;place-items:center}
+  .phone{width:420px;height:908px;border-radius:62px;background:#2C2C2E;padding:14px;box-shadow:0 50px 100px rgba(0,0,0,.6),inset 0 0 0 2px #3A3A3C;position:relative}
+  .phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:49px;display:block}
+  .notch{position:absolute;top:30px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000}
+  .dots{position:absolute;left:120px;bottom:150px;display:flex;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#424245}.dot.done{background:#86868B}.dot.on{background:#2997FF;width:36px;border-radius:6px}
   </style></head><body>
-  <div class="ring" style="width:900px;height:900px;right:-200px;top:-300px"></div>
-  <div class="ring" style="width:600px;height:600px;left:-250px;bottom:-300px"></div>
-  <div class="logo"><i>✱</i>medT</div>
+  <div class="logo">medT</div>
   <div class="copy"><span class="kicker">${esc(scene.kicker)}</span><h1>${esc(scene.title)}</h1>${body}</div>
-  <div class="phone"><img src="${screenUrl(scene.screen)}"><div class="notch"></div></div>
+  <div class="stage"><div class="phone"><img src="${screenUrl(scene.screen)}"><div class="notch"></div></div></div>
   <div class="dots">${dots}</div>
   <div class="demo">Pilot demo · fictional hospitals, prices and reviews</div>
   </body></html>`;
 }
 
 const fontCss = (() => {
-  const dir = path.join(site, '..', '..', 'node_modules', '@fontsource-variable', 'plus-jakarta-sans', 'files');
+  const dir = path.join(site, '..', '..', 'node_modules', '@fontsource-variable', 'inter', 'files');
   const file = fs.readdirSync(dir).find((f) => f.includes('latin-wght-normal') && f.endsWith('.woff2'));
-  return `@font-face{font-family:"Plus Jakarta Sans";font-weight:200 800;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(dir, file)).toString('base64')}) format("woff2")}`;
+  return `@font-face{font-family:"Inter";font-weight:100 900;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(dir, file)).toString('base64')}) format("woff2")}`;
 })();
 
 const browser = await chromium.launch();
@@ -111,7 +106,7 @@ for (const scene of scenes) {
     '-loop', '1', '-framerate', '30', '-i', path.join(work, `${scene.id}.png`),
     '-i', path.join(voDir, `${scene.id}.wav`),
     '-filter_complex',
-    `[0:v]fade=t=in:st=0:d=0.3:color=0x2A0F7A,fade=t=out:st=${(d - 0.3).toFixed(2)}:d=0.3:color=0x2A0F7A,format=yuv420p[v];` +
+    `[0:v]fade=t=in:st=0:d=0.3:color=0x000000,fade=t=out:st=${(d - 0.3).toFixed(2)}:d=0.3:color=0x000000,format=yuv420p[v];` +
       `[1:a]adelay=${Math.round(LEAD * 1000)}:all=1,apad,atrim=0:${d.toFixed(3)},aresample=48000[a]`,
     '-map', '[v]', '-map', '[a]', '-t', d.toFixed(3),
     '-c:v', 'libx264', '-preset', 'medium', '-tune', 'stillimage', '-crf', '26', '-r', '30',
