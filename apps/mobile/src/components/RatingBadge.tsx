@@ -27,7 +27,7 @@ export function RatingBadge({ average, count, size = 'md' }: { average: number |
         </AppText>
       </View>
       <View>
-        <AppText variant={big ? 'bodyStrong' : 'smallStrong'} tone="primary">
+        <AppText variant={big ? 'bodyStrong' : 'smallStrong'} tone="default">
           {ratingWord(average)}
         </AppText>
         <AppText variant="caption" tone="subtle">
@@ -40,6 +40,6 @@ export function RatingBadge({ average, count, size = 'md' }: { average: number |
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  score: { backgroundColor: colors.primary, borderRadius: radii.sm, borderBottomLeftRadius: 0, paddingHorizontal: 7, paddingVertical: 3, minWidth: 36, alignItems: 'center' },
+  score: { backgroundColor: colors.ink, borderRadius: radii.sm, paddingHorizontal: 7, paddingVertical: 3, minWidth: 36, alignItems: 'center' },
   scoreLg: { paddingHorizontal: 10, paddingVertical: 6, minWidth: 48 },
 });

@@ -84,7 +84,7 @@ export default function HospitalScreen() {
       <View style={styles.hero}>
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
           {h.photos.map((p, i) => (
-            <HospitalImage key={i} asset={p} height={220} width={width} seed={i === 0 ? h.id : `${h.id}-${i}`} label={initialsOf(h.name)} rounded={false} noteOnTop />
+            <HospitalImage key={i} asset={p} height={260} width={width} seed={i === 0 ? h.id : `${h.id}-${i}`} label={initialsOf(h.name)} rounded={false} noteOnTop />
           ))}
         </ScrollView>
         <View style={styles.photoCount}>
@@ -96,7 +96,7 @@ export default function HospitalScreen() {
       <Card style={styles.summary}>
         <AppText variant="title">{h.name}</AppText>
         <View style={styles.row}>
-          <Ionicons name="location" size={16} color={colors.primary} importantForAccessibility="no" />
+          <Ionicons name="location-outline" size={16} color={colors.inkSubtle} importantForAccessibility="no" />
           <AppText tone="muted" style={{ flex: 1 }}>
             {h.area}, {cityName(h.cityId)}
           </AppText>
@@ -111,7 +111,7 @@ export default function HospitalScreen() {
         </AppText>
         <View style={styles.wrap}>
           {h.facilities.slice(0, 4).map((f) => (
-            <Tag key={f} label={FACILITY_SHORT[f]} icon={FACILITY_ICONS[f]} tone="primary" />
+            <Tag key={f} label={FACILITY_SHORT[f]} icon={FACILITY_ICONS[f]} />
           ))}
         </View>
       </Card>
@@ -295,7 +295,7 @@ function ReviewCard({ review: r }: { review: Review }) {
 const styles = StyleSheet.create({
   hero: { marginHorizontal: -spacing.lg, marginTop: -spacing.lg, marginBottom: -48 },
   photoCount: { position: 'absolute', right: spacing.md, bottom: 60, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.pill },
-  summary: { gap: spacing.sm, ...shadow.raised },
+  summary: { gap: spacing.sm, borderRadius: radii.xl, padding: spacing.xl, ...shadow.raised },
   item: { backgroundColor: colors.bg, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs },
   footer: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },

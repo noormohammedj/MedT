@@ -8,7 +8,7 @@ const toneColor: Record<Tone, string> = {
   muted: colors.inkMuted,
   subtle: colors.inkSubtle,
   inverse: colors.inkInverse,
-  primary: colors.primary,
+  primary: colors.primaryText,
   danger: colors.danger,
   accent: colors.accent,
 };

@@ -24,8 +24,8 @@ interface Props {
 }
 
 /**
- * Renders a licensed image when one exists; otherwise an original, colourful
- * placeholder. Real images must carry licence/credit metadata (ImageAsset).
+ * Renders a licensed image when one exists; otherwise an original, quiet
+ * graphite placeholder. Real images must carry licence/credit metadata (ImageAsset).
  */
 export function HospitalImage({ asset, height = 160, width, seed = 'medt', label, rounded = true, noteOnTop }: Props) {
   const radius = rounded ? radii.md : 0;
@@ -39,8 +39,6 @@ export function HospitalImage({ asset, height = 160, width, seed = 'medt', label
       accessible
       accessibilityLabel={`${asset?.alt ?? 'Photo'}: no licensed photo yet`}
     >
-      <View style={[styles.ring, { borderColor: 'rgba(255,255,255,0.18)' }]} />
-      <View style={[styles.ring2, { borderColor: 'rgba(255,255,255,0.12)' }]} />
       {label ? (
         <AppText variant="title" tone="inverse" style={styles.initials}>
           {label}
@@ -67,10 +65,8 @@ export function initialsOf(name: string) {
 
 const styles = StyleSheet.create({
   placeholder: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  ring: { position: 'absolute', width: 220, height: 220, borderRadius: 110, borderWidth: 28, right: -90, top: -90 },
-  ring2: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 20, left: -70, bottom: -80 },
-  initials: { fontSize: 30, lineHeight: 36, letterSpacing: 1 },
+  initials: { fontSize: 32, lineHeight: 38, fontWeight: '600', letterSpacing: -0.5, opacity: 0.92 },
   tagTop: { top: spacing.sm },
   tagBottom: { bottom: spacing.sm },
-  tag: { position: 'absolute', left: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.35)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.sm },
+  tag: { position: 'absolute', left: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.pill },
 });
